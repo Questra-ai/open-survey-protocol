@@ -6,6 +6,10 @@ OSP proposes a language-independent HTTP session contract: a server owns survey
 execution and sends only the current screen's resources to a respondent client.
 It does not require QSL, HCL, a particular engine, database, or UI.
 
+The sibling [QSL repository](https://github.com/Questra-ai/qsl) contains an optional
+survey-language and tooling ecosystem. QSL and its tools are not required for OSP
+conformance.
+
 Start with the [specification](spec/osp.md), [OpenAPI 3.1 description](spec/openapi.json),
 and [JSON Schema definitions](spec/schemas.json). See [draft issues](spec/issues.md)
 for decisions still needed. [Conformance fixtures](conformance/README.md) are
