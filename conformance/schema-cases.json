@@ -1,0 +1,815 @@
+[
+  {
+    "id": "create",
+    "schema": "CreateRequest",
+    "valid": true,
+    "value": {
+      "token": "example-link",
+      "metadata": {
+        "source": "synthetic"
+      }
+    }
+  },
+  {
+    "id": "resume-and-back",
+    "schema": "EmptyRequest",
+    "valid": true,
+    "value": {}
+  },
+  {
+    "id": "advance-typed",
+    "schema": "AdvanceRequest",
+    "valid": true,
+    "value": {
+      "screen_token": "example-screen",
+      "answers": {
+        "Q1": 1,
+        "Q2": [
+          false,
+          "1"
+        ],
+        "Q3": {
+          "most": "a",
+          "least": "b"
+        }
+      },
+      "idempotency_key": "example-step"
+    }
+  },
+  {
+    "id": "validation",
+    "schema": "ValidationError",
+    "valid": true,
+    "value": {
+      "error": "Validation failed",
+      "validation": [
+        {
+          "field": "Q1",
+          "message": "Required"
+        }
+      ]
+    }
+  },
+  {
+    "id": "domain-error",
+    "schema": "Error",
+    "valid": true,
+    "value": {
+      "error": "Stale screen token"
+    }
+  },
+  {
+    "id": "resource-oneOf",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "oneOf",
+      "name": "Example_oneOf",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-manyOf",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "manyOf",
+      "name": "Example_manyOf",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-orderOf",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "orderOf",
+      "name": "Example_orderOf",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-cardSort",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "cardSort",
+      "name": "Example_cardSort",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-conjointPick",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "conjointPick",
+      "name": "Example_conjointPick",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-scalar",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "scalar",
+      "name": "Comment",
+      "scalar": "text"
+    }
+  },
+  {
+    "id": "resource-matrix",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "matrix",
+      "name": "Grid",
+      "rows": [
+        {
+          "value": "row1",
+          "label": "Row"
+        }
+      ],
+      "cols": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickOne"
+      }
+    }
+  },
+  {
+    "id": "resource-maxdiffPick",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "maxdiffPick",
+      "name": "Tradeoff",
+      "items": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ],
+      "leftLabel": "Most",
+      "rightLabel": "Least"
+    }
+  },
+  {
+    "id": "resource-present",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "present",
+      "name": "Intro",
+      "content": "Synthetic survey"
+    }
+  },
+  {
+    "id": "resource-videoResponse",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "videoResponse",
+      "name": "Clip"
+    }
+  },
+  {
+    "id": "resource-image",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "image",
+      "name": "Asset_image",
+      "source": "https://survey.example/example-asset",
+      "alt": "Synthetic asset"
+    }
+  },
+  {
+    "id": "resource-video",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "video",
+      "name": "Asset_video",
+      "source": "https://survey.example/example-asset",
+      "alt": "Synthetic asset"
+    }
+  },
+  {
+    "id": "resource-audio",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "audio",
+      "name": "Asset_audio",
+      "source": "https://survey.example/example-asset",
+      "alt": "Synthetic asset"
+    }
+  },
+  {
+    "id": "resource-file",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "file",
+      "name": "Asset_file",
+      "source": "https://survey.example/example-asset",
+      "alt": "Synthetic asset"
+    }
+  },
+  {
+    "id": "resource-terminate",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you"
+    }
+  },
+  {
+    "id": "multi-resource-success",
+    "schema": "SessionResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "terminal",
+    "schema": "RenderPacket",
+    "valid": true,
+    "value": {
+      "screen_token": "example-final",
+      "screen_index": 3,
+      "resources": [
+        {
+          "kind": "terminate",
+          "name": "End",
+          "code": "finished",
+          "status": "complete",
+          "message": "Thank you"
+        }
+      ],
+      "actions": {
+        "advance": false,
+        "back": false
+      }
+    }
+  },
+  {
+    "id": "dwell",
+    "schema": "RenderPacket",
+    "valid": true,
+    "value": {
+      "screen_token": "example-screen",
+      "screen_index": 0,
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": false
+      },
+      "min_dwell_seconds": 2,
+      "screen_shown_at": "2026-10-03T12:00:00Z"
+    }
+  },
+  {
+    "id": "answer-TextAnswer",
+    "schema": "TextAnswer",
+    "valid": true,
+    "value": "hello"
+  },
+  {
+    "id": "answer-NumberAnswer",
+    "schema": "NumberAnswer",
+    "valid": true,
+    "value": 1.5
+  },
+  {
+    "id": "answer-IntegerAnswer",
+    "schema": "IntegerAnswer",
+    "valid": true,
+    "value": 2
+  },
+  {
+    "id": "answer-BooleanAnswer",
+    "schema": "BooleanAnswer",
+    "valid": true,
+    "value": false
+  },
+  {
+    "id": "answer-DateAnswer",
+    "schema": "DateAnswer",
+    "valid": true,
+    "value": "2026-10-03"
+  },
+  {
+    "id": "answer-IntegerListAnswer",
+    "schema": "IntegerListAnswer",
+    "valid": true,
+    "value": [
+      1,
+      2
+    ]
+  },
+  {
+    "id": "answer-MaxdiffAnswer",
+    "schema": "MaxdiffAnswer",
+    "valid": true,
+    "value": {
+      "most": false,
+      "least": "1"
+    }
+  },
+  {
+    "id": "answer-TracedTextAnswer",
+    "schema": "TracedTextAnswer",
+    "valid": true,
+    "value": {
+      "value": "hi",
+      "entryTrace": [
+        0,
+        2
+      ]
+    }
+  },
+  {
+    "id": "answer-MatrixPickOneAnswer",
+    "schema": "MatrixPickOneAnswer",
+    "valid": true,
+    "value": {
+      "row1": 1
+    }
+  },
+  {
+    "id": "answer-MatrixPickManyAnswer",
+    "schema": "MatrixPickManyAnswer",
+    "valid": true,
+    "value": {
+      "row1": [
+        1,
+        false
+      ]
+    }
+  },
+  {
+    "id": "answer-MatrixRateAnswer",
+    "schema": "MatrixRateAnswer",
+    "valid": true,
+    "value": {
+      "row1": {
+        "c1": false
+      }
+    }
+  },
+  {
+    "id": "answer-MatrixAllocateAnswer",
+    "schema": "MatrixAllocateAnswer",
+    "valid": true,
+    "value": {
+      "row1": {
+        "c1": 10
+      }
+    }
+  },
+  {
+    "id": "discovery",
+    "schema": "Discovery",
+    "valid": true,
+    "value": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "missing-token",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {}
+  },
+  {
+    "id": "empty-token",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "token": ""
+    }
+  },
+  {
+    "id": "resume-metadata",
+    "schema": "EmptyRequest",
+    "valid": false,
+    "value": {
+      "metadata": {}
+    }
+  },
+  {
+    "id": "back-extra",
+    "schema": "EmptyRequest",
+    "valid": false,
+    "value": {
+      "screen_token": "x"
+    }
+  },
+  {
+    "id": "missing-screen",
+    "schema": "AdvanceRequest",
+    "valid": false,
+    "value": {
+      "answers": {}
+    }
+  },
+  {
+    "id": "answers-array",
+    "schema": "AdvanceRequest",
+    "valid": false,
+    "value": {
+      "screen_token": "x",
+      "answers": []
+    }
+  },
+  {
+    "id": "wrong-actions",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-screen",
+      "screen_index": 0,
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": "true",
+        "back": false
+      }
+    }
+  },
+  {
+    "id": "tutorial",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "conjointPick",
+      "name": "Example_conjointPick",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": "1",
+          "label": "Text one"
+        },
+        {
+          "value": false,
+          "label": "No"
+        }
+      ],
+      "tutorial": {}
+    }
+  },
+  {
+    "id": "unknown-kind",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "mystery",
+      "name": "x"
+    }
+  },
+  {
+    "id": "bad-code",
+    "schema": "Choice",
+    "valid": false,
+    "value": {
+      "value": {},
+      "label": "Bad"
+    }
+  },
+  {
+    "id": "fractional-integer",
+    "schema": "IntegerAnswer",
+    "valid": false,
+    "value": 1.5
+  },
+  {
+    "id": "bad-maxdiff",
+    "schema": "MaxdiffAnswer",
+    "valid": false,
+    "value": {
+      "most": 1
+    }
+  },
+  {
+    "id": "bad-terminal",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-final",
+      "screen_index": 3,
+      "resources": [
+        {
+          "kind": "terminate",
+          "name": "End",
+          "code": "finished",
+          "status": "complete",
+          "message": "Thank you"
+        }
+      ],
+      "actions": {
+        "advance": false,
+        "back": true
+      }
+    }
+  },
+  {
+    "id": "dwell-without-time",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-screen",
+      "screen_index": 0,
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": false
+      },
+      "min_dwell_seconds": 1
+    }
+  },
+  {
+    "id": "bad-validation",
+    "schema": "ValidationError",
+    "valid": false,
+    "value": {
+      "error": "bad",
+      "validation": [
+        {
+          "message": "Required"
+        }
+      ]
+    }
+  },
+  {
+    "id": "bad-discovery-http",
+    "schema": "Discovery",
+    "valid": false,
+    "value": {
+      "server_identity": "http://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "missing-discovery-versions",
+    "schema": "Discovery",
+    "valid": false,
+    "value": {
+      "server_identity": "https://survey.example/"
+    }
+  }
+]

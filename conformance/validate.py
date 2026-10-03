@@ -1,0 +1,126 @@
+"""Document checks only: no survey runtime, server, client, or SDK."""
+import copy
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+from jsonschema import Draft202012Validator, FormatChecker
+from openapi_spec_validator import validate
+
+ROOT = Path(__file__).resolve().parents[1]
+def read(path):
+    return json.loads(path.read_text())
+SCHEMA = read(ROOT / 'spec/schemas.json')
+API = read(ROOT / 'spec/openapi.json')
+Draft202012Validator.check_schema(SCHEMA)
+
+def pointer(document, fragment):
+    for key in fragment.removeprefix('/').split('/') if fragment else []:
+        document = document[key.replace('~1', '/').replace('~0', '~')]
+    return document
+
+def walk_refs(node, source):
+    if isinstance(node, dict):
+        if '$ref' in node:
+            filename, _, fragment = node['$ref'].partition('#')
+            assert not urlparse(filename).scheme, 'Only local schema refs allowed'
+            target = (source.parent / filename).resolve() if filename else source
+            assert target.is_relative_to(ROOT), 'Ref escapes repository'
+            pointer(read(target), fragment)
+        for value in node.values():
+            walk_refs(value, source)
+    elif isinstance(node, list):
+        for value in node:
+            walk_refs(value, source)
+for path in (ROOT / 'spec').glob('*.json'):
+    walk_refs(read(path), path)
+
+# Bundle external definitions in memory for an offline OpenAPI structural check.
+bundled = copy.deepcopy(API)
+bundled['components']['schemas'] = copy.deepcopy(SCHEMA['$defs'])
+def rewrite(node):
+    if isinstance(node, dict):
+        if '$ref' in node:
+            node['$ref'] = node['$ref'].replace('schemas.json#/$defs/', '#/components/schemas/').replace('#/$defs/', '#/components/schemas/')
+        for value in node.values(): rewrite(value)
+    elif isinstance(node, list):
+        for value in node: rewrite(value)
+rewrite(bundled)
+validate(bundled)
+
+cases = read(ROOT / 'conformance/schema-cases.json')
+assert len({c['id'] for c in cases}) == len(cases)
+for case in cases:
+    validator = Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
+    errors = list(validator.iter_errors(case['value']))
+    assert (not errors) == case['valid'], (case['id'], [e.message for e in errors])
+for filename, name in [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult')]:
+    Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
+
+expected = {'/v1/sessions/init': {'200','400','401','410'}, '/v1/sessions/advance': {'200','400','401','409','410','422'}, '/v1/sessions/back': {'200','400','401','409','410'}}
+for path, statuses in expected.items():
+    assert set(API['paths'][path]) == {'post'}
+    operation = API['paths'][path]['post']
+    assert set(operation['responses']) == statuses
+    assert operation['requestBody']['required'] is True
+    assert set(operation['requestBody']['content']) == {'application/json'}
+    for response in operation['responses'].values():
+        assert set(response['content']) == {'application/json'}
+        assert response['headers']['Cache-Control']['schema']['const'] == 'no-store'
+    assert operation['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/SessionResult')
+assert set(API['paths']['/.well-known/osp-configuration']) == {'get'}
+
+# Validate transcript HTTP examples without claiming to execute state transitions.
+transcripts = read(ROOT / 'conformance/stateful-cases.json')
+for case in transcripts:
+    if 'request' not in case: continue
+    request, expected_response = case['request'], case['expected']
+    operation = API['paths'][request['path']][request['method'].lower()]
+    response_spec = operation['responses'][str(expected_response['status'])]
+    schema_name = response_spec['content']['application/json']['schema']['$ref'].split('/')[-1]
+    Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + schema_name}).validate(expected_response['body'])
+    assert request['headers']['Content-Type'] == 'application/json'
+    assert expected_response['headers']['Content-Type'] == 'application/json'
+    assert expected_response['headers']['Cache-Control'] == 'no-store'
+    if expected_response['status'] == 200:
+        request_schema = operation['requestBody']['content']['application/json']['schema']['$ref'].split('/')[-1]
+        Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + request_schema}).validate(request['body'])
+
+# Policy test vectors check trust decisions on synthetic URLs, never make requests.
+def discovery_policy(case):
+    document = case['document']
+    identity = urlparse(case['expected_identity'])
+    if document['server_identity'] != case['expected_identity']: return False
+    if identity.username or identity.password or identity.path != '/' or identity.query or identity.fragment: return False
+    local = case.get('local_development', False) and identity.hostname in {'localhost', '127.0.0.1', '::1'}
+    if identity.scheme != 'https' and not (local and identity.scheme == 'http'): return False
+    def origin(url):
+        return (url.scheme, url.hostname, url.port or (443 if url.scheme == 'https' else 80))
+    if case.get('redirect', False): return False
+    if origin(urlparse(case['fetched_from'])) != origin(identity): return False
+    versions = document['versions']
+    if len({v['osp_version'] for v in versions}) != len(versions): return False
+    for version in versions:
+        for endpoint in version['endpoints'].values():
+            parsed = urlparse(endpoint)
+            if origin(parsed) != origin(identity) or parsed.username or parsed.password or parsed.query or parsed.fragment: return False
+    return True
+policies = read(ROOT / 'conformance/discovery-policy-cases.json')
+for case in policies:
+    assert discovery_policy(case) == case['valid'], case['id']
+
+# Local Markdown links, including anchors; external links are intentionally offline.
+links = 0
+for path in ROOT.rglob('*.md'):
+    for link in re.findall(r'\]\(([^)]+)\)', path.read_text()):
+        if urlparse(link).scheme: continue
+        filepart, _, fragment = link.partition('#')
+        target = (path.parent / filepart).resolve() if filepart else path
+        assert target.is_relative_to(ROOT) and target.is_file(), (path, link)
+        if fragment:
+            headings = re.findall(r'^#+\s+(.+)$', target.read_text(), re.M)
+            anchors = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in headings]
+            assert fragment in anchors, (path, link)
+        links += 1
+print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; 2 standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {links} local links.')
+print('Stateful transcript cases are declarative review evidence, not executed runtime conformance.')

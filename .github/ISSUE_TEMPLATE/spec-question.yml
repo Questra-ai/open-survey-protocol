@@ -1,0 +1,17 @@
+name: Specification question
+description: Internal draft question or unresolved decision
+title: "[Draft] "
+body:
+  - type: markdown
+    attributes:
+      value: "Private incubation. Outside contributions are paused pending IP terms. Use SECURITY.md for sensitive reports."
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and affected section
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Compatibility, security and privacy considerations

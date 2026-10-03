@@ -1,0 +1,409 @@
+[
+  {
+    "id": "reject-both-credentials",
+    "given": "Valid link and session tokens",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "token": "example-link"
+      }
+    },
+    "expected": {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Provide either a link token or a session bearer, not both"
+      },
+      "assertions": [
+        "No session created or moved"
+      ]
+    }
+  },
+  {
+    "id": "reject-resume-metadata",
+    "given": "Valid session",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "metadata": {}
+      }
+    },
+    "expected": {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "metadata is only valid when creating a session"
+      },
+      "assertions": [
+        "No session moved"
+      ]
+    }
+  },
+  {
+    "id": "missing-bearer",
+    "given": "An existing session",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/back",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Unauthorized"
+      },
+      "assertions": [
+        "No state changed"
+      ]
+    }
+  },
+  {
+    "id": "stale-screen",
+    "given": "Current screen token differs from example-old",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-old",
+        "answers": {}
+      }
+    },
+    "expected": {
+      "status": 409,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Stale screen token"
+      },
+      "assertions": [
+        "No answers committed",
+        "No navigation committed",
+        "Client resumes before fresh action"
+      ]
+    }
+  },
+  {
+    "id": "required-answer",
+    "given": "Current token is example-screen; Q1 is required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {}
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Validation failed",
+        "validation": [
+          {
+            "field": "Q1",
+            "message": "Required"
+          }
+        ]
+      },
+      "assertions": [
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "typed-membership",
+    "given": "Q1 offers numeric 1 only on example-screen",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q1": "1"
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Validation failed",
+        "validation": [
+          {
+            "field": "Q1",
+            "message": "Not an offered value"
+          }
+        ]
+      },
+      "assertions": [
+        "String 1 is not numeric 1",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "terminal-back",
+    "given": "Session has reached complete",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/back",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Session is not in progress"
+      },
+      "assertions": [
+        "Terminal state remains terminal"
+      ]
+    }
+  },
+  {
+    "id": "first-screen-back",
+    "given": "In-progress session on first screen",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/back",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 409,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Already at first screen"
+      },
+      "assertions": [
+        "No navigation"
+      ]
+    }
+  },
+  {
+    "id": "expired-preview",
+    "given": "Session is an expired preview",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 410,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Session expired"
+      },
+      "assertions": [
+        "No resumed packet"
+      ]
+    }
+  },
+  {
+    "id": "resume-current",
+    "given": "Session current packet matches session-success fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "No navigation",
+        "No saved-answer archive"
+      ]
+    }
+  },
+  {
+    "id": "retained-retry",
+    "given": "Key example-step retains the session-success response; request exactly matches original; live session is now later",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-old",
+        "answers": {
+          "Q1": 1
+        },
+        "idempotency_key": "example-step"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Return original retained response before stale checking",
+        "Do not apply another transition",
+        "Client resumes before fresh navigation"
+      ]
+    }
+  },
+  {
+    "id": "concurrent-advance",
+    "given": "Two different actions race using the same current screen token",
+    "assertions": [
+      "At most one transition commits",
+      "Losing stale transition returns 409 without answer writes"
+    ],
+    "unresolved": "Same-key simultaneous retries and crash-safe replay are D02, not asserted here"
+  },
+  {
+    "id": "uncertain-back",
+    "given": "Back response is lost after a possible commit",
+    "assertions": [
+      "Client resumes with init and {}",
+      "Client does not blindly repeat back"
+    ]
+  }
+]

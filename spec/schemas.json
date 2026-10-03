@@ -1,0 +1,1167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OSP private editor draft: wire shapes",
+  "$defs": {
+    "Code": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "CodeList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Code"
+      }
+    },
+    "EntryTrace": {
+      "type": "object",
+      "properties": {
+        "intervalSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "intervalSeconds"
+      ],
+      "additionalProperties": false
+    },
+    "Choice": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Code"
+        },
+        "label": {
+          "type": "string"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "exclusive": {
+          "type": "boolean"
+        },
+        "otherSpecify": {
+          "type": "object",
+          "properties": {
+            "prompt": {
+              "type": "string"
+            },
+            "entryTrace": {
+              "$ref": "#/$defs/EntryTrace"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "NoAnswer": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "Repeat": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "slots": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "Sum": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "tolerance": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "MatrixMode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pickOne"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "pickMany"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "rate"
+            },
+            "scalar": {
+              "enum": [
+                "integer",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "scalar"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "allocate"
+            },
+            "scalar": {
+              "enum": [
+                "integer",
+                "number"
+              ]
+            },
+            "rowSum": {
+              "$ref": "#/$defs/Sum"
+            },
+            "colSum": {
+              "$ref": "#/$defs/Sum"
+            },
+            "valueRange": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "scalar"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "oneOf": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "oneOf"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "choices"
+      ],
+      "additionalProperties": false
+    },
+    "manyOf": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "manyOf"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "choices"
+      ],
+      "additionalProperties": false
+    },
+    "orderOf": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "orderOf"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "choices"
+      ],
+      "additionalProperties": false
+    },
+    "cardSort": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "cardSort"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "choices"
+      ],
+      "additionalProperties": false
+    },
+    "conjointPick": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "conjointPick"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "choices"
+      ],
+      "additionalProperties": false
+    },
+    "scalar": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "scalar"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "scalar": {
+          "enum": [
+            "text",
+            "paragraph",
+            "number",
+            "integer",
+            "boolean",
+            "date"
+          ]
+        },
+        "repeat": {
+          "$ref": "#/$defs/Repeat"
+        },
+        "entryTrace": {
+          "$ref": "#/$defs/EntryTrace"
+        },
+        "noAnswer": {
+          "$ref": "#/$defs/NoAnswer"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "scalar"
+      ],
+      "additionalProperties": false
+    },
+    "matrix": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "matrix"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
+        "cols": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
+        "matrixAnswer": {
+          "$ref": "#/$defs/MatrixMode"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "rows",
+        "cols",
+        "matrixAnswer"
+      ],
+      "additionalProperties": false
+    },
+    "maxdiffPick": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "maxdiffPick"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Choice"
+          }
+        },
+        "leftLabel": {
+          "type": "string"
+        },
+        "rightLabel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "items",
+        "leftLabel",
+        "rightLabel"
+      ],
+      "additionalProperties": false
+    },
+    "present": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "present"
+        },
+        "name": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "image"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "video"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "audio"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "file"
+        },
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "videoResponse": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "videoResponse"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "terminate": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "terminate"
+        },
+        "name": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "screened_out",
+            "quota_full"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "code",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Resource": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/oneOf"
+        },
+        {
+          "$ref": "#/$defs/manyOf"
+        },
+        {
+          "$ref": "#/$defs/orderOf"
+        },
+        {
+          "$ref": "#/$defs/cardSort"
+        },
+        {
+          "$ref": "#/$defs/conjointPick"
+        },
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "$ref": "#/$defs/matrix"
+        },
+        {
+          "$ref": "#/$defs/maxdiffPick"
+        },
+        {
+          "$ref": "#/$defs/present"
+        },
+        {
+          "$ref": "#/$defs/image"
+        },
+        {
+          "$ref": "#/$defs/video"
+        },
+        {
+          "$ref": "#/$defs/audio"
+        },
+        {
+          "$ref": "#/$defs/file"
+        },
+        {
+          "$ref": "#/$defs/videoResponse"
+        },
+        {
+          "$ref": "#/$defs/terminate"
+        }
+      ]
+    },
+    "Actions": {
+      "type": "object",
+      "properties": {
+        "advance": {
+          "type": "boolean"
+        },
+        "back": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "advance",
+        "back"
+      ],
+      "additionalProperties": false
+    },
+    "RenderPacket": {
+      "type": "object",
+      "properties": {
+        "screen_token": {
+          "type": "string"
+        },
+        "screen_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Resource"
+          }
+        },
+        "actions": {
+          "$ref": "#/$defs/Actions"
+        },
+        "min_dwell_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "screen_shown_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "screen_token",
+        "screen_index",
+        "resources",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "min_dwell_seconds"
+            ],
+            "properties": {
+              "min_dwell_seconds": {
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "screen_shown_at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resources": {
+                "contains": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "terminate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "actions": {
+                "properties": {
+                  "advance": {
+                    "const": false
+                  },
+                  "back": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SessionResult": {
+      "type": "object",
+      "properties": {
+        "session_token": {
+          "type": "string"
+        },
+        "render_packet": {
+          "$ref": "#/$defs/RenderPacket"
+        }
+      },
+      "required": [
+        "session_token",
+        "render_packet"
+      ],
+      "additionalProperties": false
+    },
+    "CreateRequest": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metadata": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    "EmptyRequest": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "InitRequest": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CreateRequest"
+        },
+        {
+          "$ref": "#/$defs/EmptyRequest"
+        }
+      ]
+    },
+    "MaxdiffAnswer": {
+      "type": "object",
+      "properties": {
+        "most": {
+          "$ref": "#/$defs/Code"
+        },
+        "least": {
+          "$ref": "#/$defs/Code"
+        }
+      },
+      "required": [
+        "most",
+        "least"
+      ],
+      "additionalProperties": false
+    },
+    "TracedTextAnswer": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "entryTrace": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "value",
+        "entryTrace"
+      ],
+      "additionalProperties": false
+    },
+    "MatrixPickOneAnswer": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "MatrixPickManyAnswer": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/CodeList"
+      }
+    },
+    "MatrixRateAnswer": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "MatrixAllocateAnswer": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number"
+        }
+      }
+    },
+    "TextAnswer": {
+      "type": "string"
+    },
+    "TextListAnswer": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "NumberAnswer": {
+      "type": "number"
+    },
+    "NumberListAnswer": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "IntegerAnswer": {
+      "type": "integer"
+    },
+    "IntegerListAnswer": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "BooleanAnswer": {
+      "type": "boolean"
+    },
+    "BooleanListAnswer": {
+      "type": "array",
+      "items": {
+        "type": "boolean"
+      }
+    },
+    "DateAnswer": {
+      "type": "string"
+    },
+    "DateListAnswer": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Answer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Code"
+        },
+        {
+          "$ref": "#/$defs/CodeList"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/MaxdiffAnswer"
+        },
+        {
+          "$ref": "#/$defs/TracedTextAnswer"
+        },
+        {
+          "$ref": "#/$defs/MatrixPickOneAnswer"
+        },
+        {
+          "$ref": "#/$defs/MatrixPickManyAnswer"
+        },
+        {
+          "$ref": "#/$defs/MatrixRateAnswer"
+        },
+        {
+          "$ref": "#/$defs/MatrixAllocateAnswer"
+        }
+      ],
+      "description": "Union of wire shapes only; resource-dependent validation, null acceptance and membership require server context."
+    },
+    "AdvanceRequest": {
+      "type": "object",
+      "properties": {
+        "screen_token": {
+          "type": "string"
+        },
+        "answers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Answer"
+          }
+        },
+        "idempotency_key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "screen_token",
+        "answers"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "ValidationError": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "field",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "error",
+        "validation"
+      ],
+      "additionalProperties": false
+    },
+    "EndpointURL": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[^/?#@]+/[^?#]*$",
+      "description": "Production HTTPS shape. Origin equality and canonical identity are semantic checks; explicit loopback development exception is prose-only."
+    },
+    "Discovery": {
+      "type": "object",
+      "properties": {
+        "server_identity": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^/?#@]+/$"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "osp_version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "endpoints": {
+                "type": "object",
+                "properties": {
+                  "init": {
+                    "$ref": "#/$defs/EndpointURL"
+                  },
+                  "advance": {
+                    "$ref": "#/$defs/EndpointURL"
+                  },
+                  "back": {
+                    "$ref": "#/$defs/EndpointURL"
+                  }
+                },
+                "required": [
+                  "init",
+                  "advance",
+                  "back"
+                ],
+                "additionalProperties": false
+              },
+              "resource_types": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "oneOf",
+                    "manyOf",
+                    "orderOf",
+                    "cardSort",
+                    "conjointPick",
+                    "scalar",
+                    "matrix",
+                    "maxdiffPick",
+                    "present",
+                    "image",
+                    "video",
+                    "audio",
+                    "file",
+                    "videoResponse",
+                    "terminate"
+                  ]
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "extensions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "osp_version",
+              "endpoints",
+              "resource_types"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "server_identity",
+        "versions"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

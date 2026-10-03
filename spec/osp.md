@@ -1,0 +1,202 @@
+# Open Survey Protocol — editor's draft
+
+Status: private incubation, 2026-10-03. No stable v1 or external adoption claim.
+Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
+for this draft; they do not claim every existing implementation complies. Explicit
+[D01–D09 issues](issues.md) remain blockers to a complete standard. Shapes are
+single-sourced in [schemas.json](schemas.json), referenced by [OpenAPI](openapi.json).
+Prose supplies stateful semantics that JSON Schema cannot express. Contradictions
+between artifacts are specification defects; implementations must not silently pick
+whichever interpretation is convenient.
+
+## Scope and authority
+
+A server MUST own session state, answer validation, routing, termination and action
+availability. Clients render the current packet and collect answers. Packets MUST
+NOT disclose full definitions, hidden variables, dependency graphs, private rules,
+saved-answer archives or tutorial metadata. OSP does not prescribe a survey authoring
+language, execution algorithm, UI, storage engine, or analytics pipeline.
+
+## HTTP surface
+
+Requests with bodies use `Content-Type: application/json`; clients SHOULD request
+`Accept: application/json`. Session successes are always HTTP 200 with
+`{"session_token":"…","render_packet":{"screen_token":"…","screen_index":0,"resources":[],"actions":{"advance":true,"back":false}}}`.
+Resource arrays may contain multiple resources. Tokens in this document are synthetic.
+Session JSON responses MUST include `Cache-Control: no-store` (draft security proposal).
+Proxies can fail outside these JSON envelopes; clients MUST NOT treat non-JSON or
+non-200 responses as successful navigation. Exact transport-error behavior is D07.
+
+| Operation | Credentials | JSON body | Meaning |
+| --- | --- | --- | --- |
+| POST `/v1/sessions/init` | No session bearer | `{"token":"example-link","metadata":{}}` | Create; metadata is optional. |
+| POST `/v1/sessions/init` | `Authorization: Bearer <session_token>` | `{}` | Resume current session without moving it. |
+| POST `/v1/sessions/advance` | Session bearer | `{"screen_token":"example-screen","answers":{"Q1":1},"idempotency_key":"example-step"}` | Validate and advance; key is optional. |
+| POST `/v1/sessions/back` | Session bearer | `{}` | Previous visible screen, when allowed. |
+
+Init MUST reject simultaneous link and bearer credentials with 400. Metadata on
+resume MUST be rejected with 400. Missing/invalid credentials are 401. The back
+body is explicitly `{}` for interoperable clients; the audited server also accepts
+an absent body, which is not required client behavior in this draft. No retry header,
+replay header, internal revision, session ID, or tutorial field is added.
+
+## Tokens, packets and navigation
+
+The session token is an opaque bearer credential. Clients MUST send it only to the
+validated session service and MUST NOT decode it or infer identity/lifetime from it.
+Clients MUST use the token returned by a successful response. Rotation and replay
+interaction remain D03. A screen token is an opaque optimistic concurrency token,
+not authentication. `screen_index` is a nonnegative server screen index, not a
+completion percentage, total count, or promise of contiguous navigation.
+
+Resource `name` values MUST be unique within a packet and key the `answers` object.
+Array order is meaningful presentation order. Clients MUST honor `actions.advance`
+and `actions.back`; server authorization remains authoritative even if a client
+ignores them. Terminal packets use a `terminate` resource with status `complete`,
+`screened_out`, or `quota_full`; both actions MUST be false. Back from terminal
+state is rejected with 400. No terminal state may be reopened through this surface.
+A disabled back policy or first screen yields 409; a conflicting state update may
+also yield 409. Back never submits local draft answers or returns a saved-answer
+archive. Cross-client answer restoration is outside this draft.
+
+Advance MUST check the current screen, validate all submitted answers and authorize
+the transition on the server. A rejected validation or stale-screen transition MUST
+NOT commit answers or navigation. Competing transitions MUST NOT both commit from
+the same screen state. A stale request returns 409; the client MUST resume, review
+the current packet and ask for new input as needed before submitting a fresh action.
+Clients SHOULD serialize navigation; back has no caller screen precondition and
+cannot guarantee protection from sequential cross-client movement (D04).
+
+Session expiry and link revocation are server policy. Unknown/invalid bearers and
+invalid/expired/revoked create links yield 401 in the baseline. An expired preview
+session yields 410. Generalized expiry, retention and restart recovery remain D03;
+no durable-session guarantee follows from this draft.
+
+## Typed resources and answers
+
+Preserve JSON string, number and boolean values exactly: `1`, `"1"`, and `true`
+are distinct codes. Clients MUST NOT coerce codes or answer labels instead of values.
+The server MUST validate resource membership, choice membership, requiredness,
+cardinality, scalar type and applicable constraints. Schemas validate only shapes;
+constraints and routing rules need not be disclosed in a packet.
+
+| Resource kind | Render fields beyond `kind`, `name` | Answer shape |
+| --- | --- | --- |
+| `oneOf`, `conjointPick` | choices | one offered string/number/boolean |
+| `manyOf`, `orderOf`, `cardSort` | choices | array of offered codes; orderOf is ranked order; cardSort semantics are D05 |
+| `scalar` | scalar; optional repeat, entryTrace, noAnswer | typed scalar or same-type array when repeated; traced text may use `{value,entryTrace}` |
+| `matrix` | rows, cols, matrixAnswer | row-keyed code/null for pickOne; row-keyed code arrays for pickMany; row/column maps for rate and allocate |
+| `maxdiffPick` | items, leftLabel, rightLabel | `{most,least}` with distinct offered codes |
+| `present` | content | none |
+| `image`, `video`, `audio`, `file` | source; optional mimeType, alt | none |
+| `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
+| `terminate` | code, status; optional message | none |
+
+Input resources may include `prompt` and `instructions`. Choices contain `value`
+and `label`, optionally `locked`, `exclusive`, `otherSpecify`. These annotations
+are not permission to bypass server validation. Complete choice labels must work
+without nonstandard conjoint attribute tables. Supported scalar types are text,
+paragraph, number, integer, boolean and date. Integer answers MUST be integral;
+precise interoperable ranges and date syntax remain D05. A declared `noAnswer.code`
+is a string alternative, not universal null. Null/omission acceptance depends on
+server policy pending D05 and MUST NOT be assumed to mean a valid answer.
+
+Matrix JSON object keys are strings even when row/column values are typed. Servers
+MUST avoid ambiguous key collisions; canonical encoding is unresolved in D05.
+Rate values follow the declared number/integer/boolean scalar; allocation values
+are numeric. Extra rows/columns and invalid membership MUST fail server validation.
+The answer-schema catalog deliberately does not encode every dependent constraint.
+
+Unknown resource kinds or unsupported semantic features MUST cause a clear client
+unsupported-capability outcome before submission; clients MUST NOT silently hide
+questions, drop offered choices, or submit fabricated answers. There is no required
+client support for every catalog entry yet (D01). Strict draft schema fixtures reject
+unknown object fields; future extension tolerance remains D01. Optional packet
+`min_dwell_seconds` and `screen_shown_at` describe a server-enforced hold; a positive
+hold requires the timestamp. Timer presentation does not replace server enforcement.
+Entry tracing, other-specify behavior and rich content need further profiles (D05/D08).
+
+## Errors and retry safety
+
+Domain errors use `{"error":"human-readable explanation"}`. Clients MUST use HTTP
+status, not exact message text, for coarse error handling. Answer validation uses
+422 and `{"error":"Validation failed","validation":[{"field":"Q1","message":"Required"}]}`.
+Field paths beyond top-level resource names and stable error codes remain D07.
+
+| Status | Session meaning |
+| --- | --- |
+| 400 | Invalid request/state, ambiguous init credentials, resume metadata, terminal navigation |
+| 401 | Missing, malformed, invalid or unknown credentials; invalid create link |
+| 409 | Stale/concurrent transition; unavailable back |
+| 410 | Expired preview session; broader lifecycle policy pending |
+| 422 | Rejected answers with validation entries (advance) |
+
+An advance key is scoped to a session. Clients retrying an uncertain advance MUST
+reuse the exact original body and key, and MUST NOT reuse a key for another action.
+When a retained successful replay is available, it returns the original response
+before evaluating the old screen token. The response can therefore be older than
+current state. Clients MUST reconcile through init resume before making a fresh
+transition after uncertain/replayed navigation. No replay indicator is assumed.
+
+Same-key/different-body behavior is unresolved (D02); the observed implementation
+returns a cached response, which this draft does not mandate. Retention, simultaneous
+retry outcomes and atomic persistence are also unresolved. A server MUST NOT claim
+exactly-once guarantees from these shapes. Clients cannot assume indefinite replay.
+Uncertain back MUST be recovered with resume, not blind repetition. Uncertain create
+can leave an unused session if its bearer was lost; no create idempotency is defined.
+
+## Discovery (additive proposal)
+
+`GET /.well-known/osp-configuration` returns HTTP 200 JSON conforming to
+`Discovery`. It advertises canonical `server_identity` and a `versions` array.
+Each entry supplies an `osp_version`, absolute `endpoints` for `init`, `advance`,
+`back`, `resource_types` and optional extension identifiers (`extensions`, URI strings).
+Version identifiers MUST be unique. Discovery is optional for the baseline session
+surface; an absent endpoint means use explicitly configured endpoints, not automatic
+inference or credential probing. Advertising capability is not verified conformance,
+security certification, compatibility with a client, or permission to send credentials.
+
+The well-known name is **provisional and not IANA-registered by this project**.
+There is no claim it is a universally reserved path. The `0.1-draft` example version
+is an editor's-draft identifier, not a stable protocol version or negotiation header.
+No automatic “highest version” choice is defined; clients select an explicitly
+supported version. The `/v1` route spelling does not establish stable v1 status.
+
+Clients MUST start from a server identity obtained through trusted configuration
+or an explicit user decision. For this draft, identities are canonical origin URLs
+with `/` and no userinfo, query or fragment. Clients MUST validate TLS and require an
+exact match between the configured canonical identity and advertised identity.
+The discovery origin and all session endpoint origins MUST equal that identity's
+origin (scheme, host, effective port). URLs MUST have no userinfo or fragment;
+endpoint queries are disallowed in this draft. A metadata document MUST NOT enlarge
+the trusted-origin set. Cross-origin deployments require a future separately trusted
+delegation design (D06); advertising an endpoint alone is insufficient.
+
+Clients MUST fetch discovery without session/link credentials and without ambient
+cookies. They MUST reject redirects for discovery and credential-bearing operations
+in this draft. They MUST NOT forward credentials to a redirect target, changed host,
+asset URL, or a newly advertised endpoint before identity/origin checks. Credentials
+MUST NOT be placed in discovery URLs, query strings, logs or analytics.
+
+HTTPS is required. The only exception is explicit local-development configuration
+for a loopback identity (`localhost`, `127.0.0.1`, `[::1]`), never a downgrade selected
+by discovery. Production credentials MUST NOT be sent to a development origin.
+Server-side discovery consumers MUST also defend against SSRF/DNS rebinding and
+must not use arbitrary metadata as permission to contact internal networks. Cache
+freshness and endpoint migration policies remain D06; revalidate trust on every use.
+
+## Content and privacy
+
+Clients MUST treat labels, prompts, content, metadata and asset references as untrusted
+data, never code. They MUST use safe text rendering or a separately reviewed sanitizing
+profile. Asset fetching MUST NOT carry session credentials; arbitrary script/data/file
+URLs must not execute. Server policies SHOULD minimize metadata and respondent data,
+protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
+Exact transport limits are deployment policy pending D07, not a fixed teaching limit.
+
+## References and evidence
+
+Schemas use [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core).
+The API description uses [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).
+Well-known URI context: [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615.html).
+See [provenance](provenance.md) and [conformance scope](../conformance/README.md).

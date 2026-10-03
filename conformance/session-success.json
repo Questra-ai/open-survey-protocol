@@ -1,0 +1,36 @@
+{
+  "session_token": "example-session",
+  "render_packet": {
+    "screen_token": "example-screen",
+    "screen_index": 0,
+    "resources": [
+      {
+        "kind": "oneOf",
+        "name": "Example_oneOf",
+        "choices": [
+          {
+            "value": 1,
+            "label": "One"
+          },
+          {
+            "value": "1",
+            "label": "Text one"
+          },
+          {
+            "value": false,
+            "label": "No"
+          }
+        ]
+      },
+      {
+        "kind": "present",
+        "name": "Intro",
+        "content": "Synthetic survey"
+      }
+    ],
+    "actions": {
+      "advance": true,
+      "back": false
+    }
+  }
+}

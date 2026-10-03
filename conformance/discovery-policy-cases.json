@@ -1,0 +1,475 @@
+[
+  {
+    "id": "trusted-same-origin",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": true
+  },
+  {
+    "id": "identity-mismatch",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://attacker.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "endpoint-exfiltration",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://attacker.example/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "userinfo",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example@attacker.example/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "endpoint-query",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/init?token=bad",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "endpoint-fragment",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/init#x",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "different-port",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example:8443/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "redirect",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false,
+    "redirect": true
+  },
+  {
+    "id": "wrong-fetch-origin",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://attacker.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "duplicate-version",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        },
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "id": "loopback-explicit",
+    "expected_identity": "http://127.0.0.1:4317/",
+    "fetched_from": "http://127.0.0.1:4317/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "http://127.0.0.1:4317/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "http://127.0.0.1:4317/v1/sessions/init",
+            "advance": "http://127.0.0.1:4317/v1/sessions/advance",
+            "back": "http://127.0.0.1:4317/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": true,
+    "local_development": true
+  },
+  {
+    "id": "loopback-not-authorized",
+    "expected_identity": "http://127.0.0.1:4317/",
+    "fetched_from": "http://127.0.0.1:4317/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "http://127.0.0.1:4317/",
+      "versions": [
+        {
+          "osp_version": "0.1-draft",
+          "endpoints": {
+            "init": "http://127.0.0.1:4317/v1/sessions/init",
+            "advance": "http://127.0.0.1:4317/v1/sessions/advance",
+            "back": "http://127.0.0.1:4317/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "image",
+            "video",
+            "audio",
+            "file",
+            "videoResponse",
+            "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false,
+    "local_development": false
+  }
+]
