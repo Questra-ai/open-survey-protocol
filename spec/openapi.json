@@ -389,7 +389,7 @@
     "/.well-known/osp-configuration": {
       "get": {
         "operationId": "discover",
-        "summary": "Provisional discovery proposal; not IANA registered by this project",
+        "summary": "Server discovery: deferred past v1 (osp.md Appendix A); provisional, not IANA registered by this project",
         "security": [],
         "responses": {
           "200": {
@@ -405,7 +405,8 @@
           "404": {
             "description": "Discovery unavailable; use trusted explicit configuration"
           }
-        }
+        },
+        "x-osp-status": "deferred"
       }
     }
   },

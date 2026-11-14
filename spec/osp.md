@@ -3,8 +3,9 @@
 Status: private incubation, 2026-10-03. No stable v1 or external adoption claim.
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
 for this draft; they do not claim every existing implementation complies. Explicit
-[D01–D09 issues](issues.md) remain blockers to a complete standard. Shapes are
-single-sourced in [schemas.json](schemas.json), referenced by [OpenAPI](openapi.json).
+[D01–D09 issues](issues.md) remain blockers to a complete standard; D06 (server
+discovery) is deferred past v1 and does not block it. Shapes are single-sourced
+in [schemas.json](schemas.json), referenced by [OpenAPI](openapi.json).
 Prose supplies stateful semantics that JSON Schema cannot express. Contradictions
 between artifacts are specification defects; implementations must not silently pick
 whichever interpretation is convenient.
@@ -16,6 +17,30 @@ availability. Clients render the current packet and collect answers. Packets MUS
 NOT disclose full definitions, hidden variables, dependency graphs, private rules,
 saved-answer archives or tutorial metadata. OSP does not prescribe a survey authoring
 language, execution algorithm, UI, storage engine, or analytics pipeline.
+
+## Versions and companion specifications
+
+This draft's protocol version identifier is `0.1-draft`. It names this editor's draft,
+not a stable release, and is not a negotiation header; implementations MUST also state
+the exact draft commit they target (D01). A client that declares the protocol versions
+it speaks, for example in the `protocol_versions` field of its Open Survey Client
+Discovery root document, MUST list `0.1-draft` for this draft. The `/v1` route spelling
+preserves the baseline paths and does not establish stable v1 status.
+
+Two kinds of discovery exist. Only client discovery is in scope for v1:
+
+| Discovery | Declared by | Status for v1 |
+| --- | --- | --- |
+| Client discovery | A front end, at `/.well-known/open-survey-client` on its own origin | In scope. Specified by the companion [Open Survey Client Discovery](https://github.com/Questra-ai/open-survey-client-discovery) specification, not by this document. |
+| Server discovery | A session service, at `/.well-known/osp-configuration` | Deferred past v1. The earlier additive proposal is kept as informative [Appendix A](#appendix-a-server-discovery-deferred-past-v1); D06 is deferred with it. |
+
+A v1 server need not serve, and a v1 client MUST NOT require, a server discovery
+document. A client learns its session service from explicit configuration, never
+from server-published metadata.
+
+[Open Survey Language](https://github.com/Questra-ai/open-survey-language) (OSL) is
+an optional authoring language and tooling ecosystem. OSP conformance requires
+neither OSL nor its tools.
 
 ## HTTP surface
 
@@ -145,14 +170,38 @@ exactly-once guarantees from these shapes. Clients cannot assume indefinite repl
 Uncertain back MUST be recovered with resume, not blind repetition. Uncertain create
 can leave an unused session if its bearer was lost; no create idempotency is defined.
 
-## Discovery (additive proposal)
+## Content and privacy
+
+Clients MUST treat labels, prompts, content, metadata and asset references as untrusted
+data, never code. They MUST use safe text rendering or a separately reviewed sanitizing
+profile. Asset fetching MUST NOT carry session credentials; arbitrary script/data/file
+URLs must not execute. Server policies SHOULD minimize metadata and respondent data,
+protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
+Exact transport limits are deployment policy pending D07, not a fixed teaching limit.
+
+## References and evidence
+
+Schemas use [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core).
+The API description uses [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).
+Well-known URI context for Appendix A: [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615.html).
+See [provenance](provenance.md) and [conformance scope](../conformance/README.md).
+
+## Appendix A: Server discovery (deferred past v1)
+
+This appendix is informative. Server discovery is **deferred past v1**: nothing here
+is required of a v1 server or client, and decision D06 is deferred with it. The text
+and its [fixtures](../conformance/README.md) are kept, and still validated, so the
+proposal can be resumed without loss. Its MUST/MUST NOT statements describe what the
+proposal would require if adopted; they bind no v1 implementation. Client discovery
+is a different mechanism with its own
+[specification](https://github.com/Questra-ai/open-survey-client-discovery).
 
 `GET /.well-known/osp-configuration` returns HTTP 200 JSON conforming to
 `Discovery`. It advertises canonical `server_identity` and a `versions` array.
 Each entry supplies an `osp_version`, absolute `endpoints` for `init`, `advance`,
 `back`, `resource_types` and optional extension identifiers (`extensions`, URI strings).
-Version identifiers MUST be unique. Discovery is optional for the baseline session
-surface; an absent endpoint means use explicitly configured endpoints, not automatic
+Version identifiers MUST be unique. Server discovery is optional for the baseline
+session surface; an absent endpoint means use explicitly configured endpoints, not automatic
 inference or credential probing. Advertising capability is not verified conformance,
 security certification, compatibility with a client, or permission to send credentials.
 
@@ -184,19 +233,3 @@ by discovery. Production credentials MUST NOT be sent to a development origin.
 Server-side discovery consumers MUST also defend against SSRF/DNS rebinding and
 must not use arbitrary metadata as permission to contact internal networks. Cache
 freshness and endpoint migration policies remain D06; revalidate trust on every use.
-
-## Content and privacy
-
-Clients MUST treat labels, prompts, content, metadata and asset references as untrusted
-data, never code. They MUST use safe text rendering or a separately reviewed sanitizing
-profile. Asset fetching MUST NOT carry session credentials; arbitrary script/data/file
-URLs must not execute. Server policies SHOULD minimize metadata and respondent data,
-protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
-Exact transport limits are deployment policy pending D07, not a fixed teaching limit.
-
-## References and evidence
-
-Schemas use [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core).
-The API description uses [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).
-Well-known URI context: [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615.html).
-See [provenance](provenance.md) and [conformance scope](../conformance/README.md).

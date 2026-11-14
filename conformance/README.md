@@ -1,7 +1,7 @@
 # Conformance materials and document validation
 
-These are synthetic wire examples, positive/negative JSON Schema fixtures, discovery
-trust-policy vectors and declarative stateful scenarios. They are not an OSP runtime,
+These are synthetic wire examples, positive/negative JSON Schema fixtures, server
+discovery trust-policy vectors and declarative stateful scenarios. They are not an OSP runtime,
 client, SDK, external certification, or a test of a deployed server.
 
 From the repository root with Python 3.13:
@@ -14,16 +14,22 @@ python3 -m venv .venv
 
 All validator dependencies are version-pinned. The check validates OpenAPI 3.1,
 JSON Schema 2020-12, every local `$ref`, positive/negative schema cases, two standalone
-examples, discovery origin/identity safety vectors, HTTP status/header/body agreement,
+examples, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
 and local Markdown links. It performs no network calls after dependency installation.
 External links are not periodically checked. Standard schema tools cannot validate
 membership, per-screen answer requirements, atomic transitions or crash recovery.
 
 - [Session response example](session-success.json)
-- [Discovery example](discovery.json)
+- [Server discovery example](discovery.json) (deferred past v1)
 - [Positive and negative shape cases](schema-cases.json)
-- [Discovery policy cases](discovery-policy-cases.json)
+- [Server discovery policy cases](discovery-policy-cases.json) (deferred past v1)
 - [Stateful scenarios](stateful-cases.json)
+
+Server discovery is deferred past v1 (D06). Its example, schema cases and policy
+vectors belong to the informative [Appendix A](../spec/osp.md#appendix-a-server-discovery-deferred-past-v1)
+and are still validated so the proposal stays coherent; they place no requirement
+on a v1 server or client. Client discovery fixtures live with the Open Survey
+Client Discovery specification, not here.
 
 Stateful scenarios are **not executed** by this document checker. Implementers must
 build independent tests against their own server. D02–D05 block a complete normative

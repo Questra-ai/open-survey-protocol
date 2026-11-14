@@ -69,6 +69,9 @@ for path, statuses in expected.items():
         assert response['headers']['Cache-Control']['schema']['const'] == 'no-store'
     assert operation['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/SessionResult')
 assert set(API['paths']['/.well-known/osp-configuration']) == {'get'}
+# Server discovery is deferred past v1 (Appendix A); its artifacts stay marked and validated.
+assert API['paths']['/.well-known/osp-configuration']['get']['x-osp-status'] == 'deferred'
+assert 'Deferred past v1' in SCHEMA['$defs']['Discovery']['description']
 
 # Validate transcript HTTP examples without claiming to execute state transitions.
 transcripts = read(ROOT / 'conformance/stateful-cases.json')

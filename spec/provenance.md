@@ -19,10 +19,13 @@ is checked before screen staleness and can return an older response. Observed
 same-key/different-body replay is not endorsed as the final standard; D02 is open.
 No atomic crash-safe idempotency guarantee is inferred from the baseline.
 
-Draft proposals: discovery document, identity and endpoint-origin checks, no-store
-session responses, strict schema fixture profile, and explicit client security and
-server validation obligations. Discovery is not implemented by the audited Publish
-surface. No product or teaching repository was modified to create this draft.
+Draft proposals: no-store session responses, strict schema fixture profile, and
+explicit client security and server validation obligations. The server discovery
+document with its identity and endpoint-origin checks is also a draft proposal; it
+is deferred past v1 (D06) and kept as informative Appendix A with its fixtures.
+Server discovery is not implemented by the audited Publish surface. Client discovery
+is specified separately in Open Survey Client Discovery and is not part of this
+wire baseline. No product or teaching repository was modified to create this draft.
 
 The typed catalog includes more than the teaching renderer. Behavioral questions
 remain for advanced fields; inclusion in a shape catalog does not establish full

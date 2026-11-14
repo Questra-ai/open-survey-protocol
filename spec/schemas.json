@@ -1075,9 +1075,10 @@
       "type": "string",
       "format": "uri",
       "pattern": "^https://[^/?#@]+/[^?#]*$",
-      "description": "Production HTTPS shape. Origin equality and canonical identity are semantic checks; explicit loopback development exception is prose-only."
+      "description": "Used only by the deferred server discovery document (Appendix A). Production HTTPS shape. Origin equality and canonical identity are semantic checks; explicit loopback development exception is prose-only."
     },
     "Discovery": {
+      "description": "Server discovery document. Deferred past v1 (osp.md Appendix A, D06); informative only.",
       "type": "object",
       "properties": {
         "server_identity": {

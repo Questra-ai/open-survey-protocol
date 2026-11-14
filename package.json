@@ -1,0 +1,11 @@
+{
+  "name": "open-survey-protocol",
+  "version": "0.1.0-draft",
+  "private": true,
+  "description": "Open Survey Protocol editor's draft: JSON Schema, OpenAPI and conformance fixtures. Not published; consume as a git dependency pinned to a commit.",
+  "license": "UNLICENSED",
+  "files": [
+    "spec",
+    "conformance"
+  ]
+}
