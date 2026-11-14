@@ -1,9 +1,11 @@
 {
   "session_token": "example-session",
   "mode": "live",
+  "debug": false,
   "render_packet": {
     "screen_token": "example-screen",
     "screen_index": 0,
+    "page_id": "example-page",
     "resources": [
       {
         "kind": "oneOf",

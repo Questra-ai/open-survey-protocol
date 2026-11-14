@@ -17,7 +17,7 @@
       "post": {
         "operationId": "init",
         "summary": "Create or resume",
-        "description": "See osp.md for state, credential and retry rules. Create sends the standard parameters (survey required) without a bearer; resume sends a bearer with {}. A create body with a bearer yields 400. The engine parameter addresses this operation and is never sent in the body.",
+        "description": "See osp.md for state, credential and retry rules. Create sends the standard parameters (survey required) without a bearer; resume sends a bearer with {} or, to jump in a debug session, {\"debug_page\": \"...\"}. A create body with a bearer yields 400. The engine parameter addresses this operation and is never sent in the body.",
         "security": [
           {},
           {
@@ -56,7 +56,7 @@
             }
           },
           "400": {
-            "description": "Invalid request or state",
+            "description": "Invalid request or state; unknown debug_page in a debug session",
             "content": {
               "application/json": {
                 "schema": {

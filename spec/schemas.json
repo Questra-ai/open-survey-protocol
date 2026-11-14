@@ -730,6 +730,11 @@
           "type": "integer",
           "minimum": 0
         },
+        "page_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable page identifier; required unless the packet is terminal."
+        },
         "resources": {
           "type": "array",
           "items": {
@@ -805,6 +810,32 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "resources": {
+                "not": {
+                  "contains": {
+                    "type": "object",
+                    "required": [
+                      "kind"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "terminate"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "page_id"
+            ]
+          }
         }
       ]
     },
@@ -824,6 +855,10 @@
         },
         "mode": {
           "$ref": "#/$defs/Mode"
+        },
+        "debug": {
+          "type": "boolean",
+          "description": "Server-decided. True only in a debug session; never true when mode is live."
         },
         "render_packet": {
           "allOf": [
@@ -855,9 +890,31 @@
       "required": [
         "session_token",
         "mode",
+        "debug",
         "render_packet"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "const": "live"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "debug": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
     },
     "NoSessionResult": {
       "description": "Init create outside the fielding window: HTTP 200, no session, one terminate resource.",
@@ -947,13 +1004,25 @@
       "required": [],
       "additionalProperties": false
     },
+    "ResumeRequest": {
+      "description": "Init with a session bearer. debug_page is honoured only in a debug session and ignored otherwise.",
+      "type": "object",
+      "properties": {
+        "debug_page": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
     "InitRequest": {
       "oneOf": [
         {
           "$ref": "#/$defs/CreateRequest"
         },
         {
-          "$ref": "#/$defs/EmptyRequest"
+          "$ref": "#/$defs/ResumeRequest"
         }
       ]
     },

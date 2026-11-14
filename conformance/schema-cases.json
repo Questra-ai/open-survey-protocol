@@ -35,6 +35,22 @@
     "value": {}
   },
   {
+    "id": "init-resume-debug-jump",
+    "schema": "InitRequest",
+    "valid": true,
+    "value": {
+      "debug_page": "example-page-3"
+    }
+  },
+  {
+    "id": "resume-debug-page",
+    "schema": "ResumeRequest",
+    "valid": true,
+    "value": {
+      "debug_page": "example-page-3"
+    }
+  },
+  {
     "id": "resume-and-back",
     "schema": "EmptyRequest",
     "valid": true,
@@ -346,9 +362,11 @@
     "value": {
       "session_token": "example-session",
       "mode": "live",
+      "debug": false,
       "render_packet": {
         "screen_token": "example-screen",
         "screen_index": 0,
+        "page_id": "example-page",
         "resources": [
           {
             "kind": "oneOf",
@@ -388,9 +406,11 @@
     "value": {
       "session_token": "example-session",
       "mode": "live",
+      "debug": false,
       "render_packet": {
         "screen_token": "example-screen",
         "screen_index": 0,
+        "page_id": "example-page",
         "resources": [
           {
             "kind": "oneOf",
@@ -420,6 +440,73 @@
           "advance": true,
           "back": false
         }
+      }
+    }
+  },
+  {
+    "id": "debug-session-result",
+    "schema": "SessionResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "mode": "draft",
+      "debug": true,
+      "render_packet": {
+        "screen_token": "example-screen-3",
+        "screen_index": 2,
+        "page_id": "example-page-3",
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": true
+        }
+      }
+    }
+  },
+  {
+    "id": "terminal-with-page-id",
+    "schema": "RenderPacket",
+    "valid": true,
+    "value": {
+      "screen_token": "example-final",
+      "screen_index": 3,
+      "page_id": "example-end",
+      "resources": [
+        {
+          "kind": "terminate",
+          "name": "End",
+          "code": "finished",
+          "status": "complete",
+          "message": "Thank you"
+        }
+      ],
+      "actions": {
+        "advance": false,
+        "back": false
       }
     }
   },
@@ -478,6 +565,7 @@
     "value": {
       "session_token": "example-session",
       "mode": "live",
+      "debug": false,
       "render_packet": {
         "screen_token": "example-final",
         "screen_index": 2,
@@ -526,6 +614,7 @@
     "value": {
       "screen_token": "example-screen",
       "screen_index": 0,
+      "page_id": "example-page",
       "resources": [
         {
           "kind": "oneOf",
@@ -784,6 +873,30 @@
     }
   },
   {
+    "id": "resume-create-fields-init",
+    "schema": "InitRequest",
+    "valid": false,
+    "value": {
+      "locale": "en-GB"
+    }
+  },
+  {
+    "id": "resume-empty-debug-page",
+    "schema": "ResumeRequest",
+    "valid": false,
+    "value": {
+      "debug_page": ""
+    }
+  },
+  {
+    "id": "back-debug-page",
+    "schema": "EmptyRequest",
+    "valid": false,
+    "value": {
+      "debug_page": "example-page-3"
+    }
+  },
+  {
     "id": "back-extra",
     "schema": "EmptyRequest",
     "valid": false,
@@ -815,6 +928,7 @@
     "value": {
       "screen_token": "example-screen",
       "screen_index": 0,
+      "page_id": "example-page",
       "resources": [
         {
           "kind": "oneOf",
@@ -933,6 +1047,51 @@
       "render_packet": {
         "screen_token": "example-screen",
         "screen_index": 0,
+        "page_id": "example-page",
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
+      },
+      "debug": false
+    }
+  },
+  {
+    "id": "missing-page-id",
+    "schema": "SessionResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "debug": false,
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
         "resources": [
           {
             "kind": "oneOf",
@@ -966,12 +1125,183 @@
     }
   },
   {
+    "id": "empty-page-id",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-screen",
+      "screen_index": 0,
+      "page_id": "",
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": false
+      }
+    }
+  },
+  {
+    "id": "session-missing-debug",
+    "schema": "SessionResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
+        "page_id": "example-page",
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "live-debug-session",
+    "schema": "SessionResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "debug": true,
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
+        "page_id": "example-page",
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "debug-not-boolean",
+    "schema": "SessionResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "mode": "draft",
+      "debug": "true",
+      "render_packet": {
+        "screen_token": "example-screen-3",
+        "screen_index": 2,
+        "page_id": "example-page-3",
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": true
+        }
+      }
+    }
+  },
+  {
     "id": "not-yet-open-with-session",
     "schema": "InitResult",
     "valid": false,
     "value": {
       "session_token": "example-session",
       "mode": "live",
+      "debug": false,
       "render_packet": {
         "screen_token": "none",
         "screen_index": 0,
@@ -1023,6 +1353,7 @@
       "render_packet": {
         "screen_token": "example-screen",
         "screen_index": 0,
+        "page_id": "example-page",
         "resources": [
           {
             "kind": "oneOf",
@@ -1062,6 +1393,7 @@
     "value": {
       "screen_token": "example-screen",
       "screen_index": 0,
+      "page_id": "example-page",
       "resources": [
         {
           "kind": "oneOf",

@@ -37,6 +37,12 @@ survey or source outside its fielding window; and `terminate.status` gains `clos
 and `not_yet_open`. Paths, bearer authentication, resume, advance and back bodies
 are unchanged. None of these is observed baseline behavior. They relate to D01 and D03.
 
+Deliberate changes from the wire baseline (debug mode and page identifiers): render
+packets add `page_id`, required unless terminal; session results add the boolean
+`debug`; a resume body may carry `debug_page`, which moves a debug session and is
+ignored by every other session. Back and advance bodies are unchanged. The baseline
+has no debug jump; this is a draft proposal. The open remainder is noted under D04.
+
 The typed catalog includes more than the teaching renderer. Behavioral questions
 remain for advanced fields; inclusion in a shape catalog does not establish full
 interoperability. No tutorial fields or internal rules are part of this protocol.

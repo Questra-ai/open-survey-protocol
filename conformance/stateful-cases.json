@@ -23,9 +23,11 @@
       "body": {
         "session_token": "example-session",
         "mode": "live",
+        "debug": false,
         "render_packet": {
           "screen_token": "example-screen",
           "screen_index": 0,
+          "page_id": "example-page",
           "resources": [
             {
               "kind": "oneOf",
@@ -88,9 +90,11 @@
       "body": {
         "session_token": "example-session",
         "mode": "test",
+        "debug": false,
         "render_packet": {
           "screen_token": "example-screen",
           "screen_index": 0,
+          "page_id": "example-page",
           "resources": [
             {
               "kind": "oneOf",
@@ -125,6 +129,334 @@
       "assertions": [
         "Result echoes the effective mode",
         "No fielding data is produced"
+      ]
+    }
+  },
+  {
+    "id": "debug-jump-create",
+    "given": "Link example-draft-link authorizes a draft session that the server places in debug mode; example-page-3 is a page of the survey",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "mode": "draft",
+        "link": "example-draft-link",
+        "debug_page": "example-page-3"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "draft",
+        "debug": true,
+        "render_packet": {
+          "screen_token": "example-screen-3",
+          "screen_index": 2,
+          "page_id": "example-page-3",
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": true
+          }
+        }
+      },
+      "assertions": [
+        "Session starts at the target page, not the first",
+        "Result reports debug true",
+        "Skipped pages were neither submitted nor validated",
+        "No fielding data is produced"
+      ]
+    }
+  },
+  {
+    "id": "debug-jump-resume",
+    "given": "Debug session currently on example-page",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "debug_page": "example-page-3"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "draft",
+        "debug": true,
+        "render_packet": {
+          "screen_token": "example-screen-3",
+          "screen_index": 2,
+          "page_id": "example-page-3",
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": true
+          }
+        }
+      },
+      "assertions": [
+        "Session moves to the target page under a fresh screen token",
+        "Earlier screen tokens are now stale",
+        "Client renders the packet although it is not the next page"
+      ]
+    }
+  },
+  {
+    "id": "debug-page-ignored-live-create",
+    "given": "Link example-link authorizes live fielding only; example-page-3 is a page of the survey",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-link",
+        "debug_page": "example-page-3"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "page_id": "example-page",
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "debug_page ignored: session starts at the first page",
+        "Result reports mode live and debug false",
+        "Response is identical to the same create without debug_page"
+      ]
+    }
+  },
+  {
+    "id": "debug-page-ignored-live-resume",
+    "given": "Live session currently on example-page; example-page-3 is a page of the survey",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "debug_page": "example-page-3"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "page_id": "example-page",
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "debug_page ignored: session does not move",
+        "Response is identical to resume with {}",
+        "Same response for a page identifier that does not exist"
+      ]
+    }
+  },
+  {
+    "id": "debug-unknown-page",
+    "given": "Debug session currently on example-page; the survey has no page example-missing",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "debug_page": "example-missing"
+      }
+    },
+    "expected": {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Unknown page"
+      },
+      "assertions": [
+        "Session does not move",
+        "Current screen token stays valid"
+      ]
+    }
+  },
+  {
+    "id": "debug-not-client-selectable",
+    "given": "Link example-link authorizes live fielding only",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "mode": "test",
+        "link": "example-link",
+        "debug_page": "example-page-3"
+      }
+    },
+    "expected": {
+      "status": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Invalid link"
+      },
+      "assertions": [
+        "No session created",
+        "Requesting another mode or a debug page never yields a debug session from a live link"
       ]
     }
   },
@@ -596,9 +928,11 @@
       "body": {
         "session_token": "example-session",
         "mode": "live",
+        "debug": false,
         "render_packet": {
           "screen_token": "example-screen",
           "screen_index": 0,
+          "page_id": "example-page",
           "resources": [
             {
               "kind": "oneOf",
@@ -657,6 +991,7 @@
       "body": {
         "session_token": "example-session",
         "mode": "live",
+        "debug": false,
         "render_packet": {
           "screen_token": "example-final",
           "screen_index": 2,
@@ -708,9 +1043,11 @@
       "body": {
         "session_token": "example-session",
         "mode": "live",
+        "debug": false,
         "render_packet": {
           "screen_token": "example-screen",
           "screen_index": 0,
+          "page_id": "example-page",
           "resources": [
             {
               "kind": "oneOf",
@@ -764,6 +1101,15 @@
     "assertions": [
       "Client resumes with init and {}",
       "Client does not blindly repeat back"
+    ]
+  },
+  {
+    "id": "arbitrary-page-client",
+    "given": "A client showing example-page receives a result whose packet has a different page_id and a non-adjacent screen_index",
+    "assertions": [
+      "Client replaces the screen with the received packet",
+      "Client does not require the packet to follow the previous page",
+      "Client submits the next advance with the received screen_token only"
     ]
   }
 ]

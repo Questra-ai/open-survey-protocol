@@ -47,7 +47,7 @@ neither OSL nor its tools.
 
 Requests with bodies use `Content-Type: application/json`; clients SHOULD request
 `Accept: application/json`. Session successes are always HTTP 200 with
-`{"session_token":"…","mode":"live","render_packet":{"screen_token":"…","screen_index":0,"resources":[],"actions":{"advance":true,"back":false}}}`.
+`{"session_token":"…","mode":"live","debug":false,"render_packet":{"screen_token":"…","screen_index":0,"page_id":"…","resources":[],"actions":{"advance":true,"back":false}}}`.
 A create outside the fielding window is also HTTP 200 but carries no session token
 (see [Session initialization](#session-initialization)).
 Resource arrays may contain multiple resources. Tokens in this document are synthetic.
@@ -59,11 +59,13 @@ non-200 responses as successful navigation. Exact transport-error behavior is D0
 | --- | --- | --- | --- |
 | POST `/v1/sessions/init` | No session bearer | `{"survey":"example-survey","mode":"live","link":"example-link","locale":"en-GB"}` | Create; only `survey` is required. |
 | POST `/v1/sessions/init` | `Authorization: Bearer <session_token>` | `{}` | Resume current session without moving it. |
+| POST `/v1/sessions/init` | Session bearer | `{"debug_page":"example-page"}` | Debug session: jump to that page. Any other session: same as `{}`. |
 | POST `/v1/sessions/advance` | Session bearer | `{"screen_token":"example-screen","answers":{"Q1":1},"idempotency_key":"example-step"}` | Validate and advance; key is optional. |
 | POST `/v1/sessions/back` | Session bearer | `{}` | Previous visible screen, when allowed. |
 
 Init MUST reject a create body sent with a session bearer with 400: the two are
-alternative credentials. Create fields on resume MUST therefore be rejected with 400.
+alternative credentials. Create fields on resume MUST therefore be rejected with 400;
+the one member a resume body may carry is `debug_page`.
 Missing/invalid credentials are 401. The back
 body is explicitly `{}` for interoperable clients; the audited server also accepts
 an absent body, which is not required client behavior in this draft. No retry header,
@@ -87,7 +89,7 @@ MUST NOT define another parameter that carries the same meaning.
 | `mode` | Optional | `live`, `draft` or `test`. Absent means `live`. |
 | `link` | Optional | Short random link identifier. The server's link record resolves the source and any panelist metadata. |
 | `locale` | Optional | Requested locale, opaque to the client. |
-| `debug_page` | Optional | Target page identifier. Reserved for debug sessions; a server MUST ignore it for any other session. |
+| `debug_page` | Optional | Target page identifier, honoured only in a [debug session](#debug-mode-and-page-identifiers); a server MUST ignore it for any other session. |
 
 The create body is `CreateRequest`:
 `{"survey":"example-survey","mode":"test","link":"example-link","locale":"en-GB","debug_page":"example-page"}`.
@@ -156,6 +158,60 @@ session finish or ends it, by policy. A session ended this way becomes terminal 
 status `closed`, and its results carry the session token as usual. `not_yet_open`
 never appears in a result that has a session token.
 
+## Debug mode and page identifiers
+
+**Page identifier.** Every non-terminal render packet carries `page_id`, the stable
+identifier of the page its screen was produced from: an opaque, non-empty string,
+unique within a survey revision. The same page keeps the same identifier across
+sessions, modes, locales and resumes, and across revisions for as long as its author
+keeps it. It is an identity, not a position. `screen_index` and `screen_token` locate
+a screen within one session; a page shown more than once, for example inside a loop,
+repeats its `page_id` under different screen tokens. Terminal packets MAY omit it.
+A packet discloses only the identifier of its own page, never a list of pages, and
+clients MUST NOT parse identifiers or infer order from them.
+
+**Debug mode.** A debug session lets its holder jump straight to a page. Authoring
+outlines, test tooling and screenshots rely on it. The server alone decides, when the
+session is created, whether it is a debug session, from the link record and its own
+policy; the decision is fixed for the life of the session. A `live` session is never
+a debug session. A `draft` or `test` session is one only if the server says so. Every
+session result carries the boolean `debug`, and a client MUST take it from there.
+
+**Jump.** `debug_page` names a target `page_id`. In a debug session, a create that
+carries it starts the session at that page instead of the first, and a resume that
+carries it (`{"debug_page":"example-page"}` with the bearer) moves the session to
+that page. Resume with `{}` still never moves a session. The result is an ordinary
+session result whose packet is the target page under a fresh screen token; earlier
+screen tokens become stale. A jump neither submits nor validates anything and does
+not require answers to the pages it skips; which values those pages are treated as
+having is server debug policy. Advance and back then continue from the target page
+under the normal rules, and `actions` stays authoritative. A debug jump is the only
+operation that MAY leave a terminal screen. An unknown target in a debug session is
+400: no session is created, and an existing session does not move. Answers given in
+a debug session MUST NOT be recorded as fielding data.
+
+In every session that is not a debug session the server MUST ignore `debug_page`
+completely. Create and resume then behave exactly as if the member were absent, with
+the same status and body whether or not such a page exists. It is not an error.
+
+**Arbitrary pages.** A client MUST render whatever packet a result carries, replacing
+the screen it was showing. It MUST NOT assume that the packet is the page after the
+last one it showed, that `screen_index` grew by one, or that the respondent has seen
+any earlier page, and it MUST NOT hold local state that only makes sense for
+sequential navigation. This applies to every session: resume, back and replayed
+responses already deliver screens out of sequence. A client forwards `debug_page`
+like any other standard parameter and need not know whether it was honoured. A
+client MAY use `debug` to offer tooling, such as a page picker, that issues jumps.
+
+**Security.** Debug MUST NOT be reachable from a live link. Neither the presence nor
+the value of `debug_page`, nor any other value a client supplies, can put a session
+into debug mode or change its mode; that authority comes only from the server's link
+record and policy. A server MUST NOT open a debug session for a link that authorizes
+only live fielding, and because mode and debug are bound at creation, a live session
+can never become one. Ignoring rather than rejecting the parameter in other sessions
+keeps it from being a probe for page identifiers. Page identifiers are not secrets,
+but a server discloses only the current one.
+
 ## Tokens, packets and navigation
 
 The session token is an opaque bearer credential. Clients MUST send it only to the
@@ -170,7 +226,8 @@ Array order is meaningful presentation order. Clients MUST honor `actions.advanc
 and `actions.back`; server authorization remains authoritative even if a client
 ignores them. Terminal packets use a `terminate` resource with status `complete`,
 `screened_out`, `quota_full`, `closed` or `not_yet_open`; both actions MUST be false. Back from terminal
-state is rejected with 400. No terminal state may be reopened through this surface.
+state is rejected with 400. No terminal state may be reopened through this surface,
+except by a jump in a debug session.
 A disabled back policy or first screen yields 409; a conflicting state update may
 also yield 409. Back never submits local draft answers or returns a saved-answer
 archive. Cross-client answer restoration is outside this draft.
@@ -242,7 +299,7 @@ Field paths beyond top-level resource names and stable error codes remain D07.
 
 | Status | Session meaning |
 | --- | --- |
-| 400 | Invalid request/state, unknown body member, create body with a bearer, terminal navigation |
+| 400 | Invalid request/state, unknown body member, create body with a bearer, terminal navigation, unknown `debug_page` in a debug session |
 | 401 | Missing, malformed, invalid or unknown credentials; invalid create link; link not authorizing the requested survey or mode |
 | 409 | Stale/concurrent transition; unavailable back |
 | 410 | Expired preview session; broader lifecycle policy pending |

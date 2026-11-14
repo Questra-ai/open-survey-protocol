@@ -99,6 +99,15 @@ for case in transcripts:
     if expected_response['status'] == 200:
         request_schema = operation['requestBody']['content']['application/json']['schema']['$ref'].split('/')[-1]
         Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + request_schema}).validate(request['body'])
+        # Debug jumps: honoured only in a debug session, where the packet is the requested page.
+        body, target = expected_response['body'], request['body'].get('debug_page')
+        if target and 'session_token' in body:
+            if body['debug']:
+                assert body['mode'] != 'live' and body['render_packet']['page_id'] == target, case['id']
+            else:
+                assert body['render_packet'].get('page_id') != target, case['id']
+for required_case in ['debug-jump-create', 'debug-jump-resume', 'debug-page-ignored-live-create', 'debug-page-ignored-live-resume', 'debug-unknown-page']:
+    assert any(c['id'] == required_case for c in transcripts), required_case
 
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):
