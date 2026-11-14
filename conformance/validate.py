@@ -109,6 +109,45 @@ for case in transcripts:
 for required_case in ['debug-jump-create', 'debug-jump-resume', 'debug-page-ignored-live-create', 'debug-page-ignored-live-resume', 'debug-unknown-page']:
     assert any(c['id'] == required_case for c in transcripts), required_case
 
+# No built-in copy: a client must be able to render every fixture from server strings alone.
+def text(value):
+    return isinstance(value, str) and value.strip() != ''
+def check_packet(packet, where):
+    actions = packet['actions']
+    for action in ('advance', 'back'):
+        assert not actions[action] or text(actions.get(action + '_label')), (where, action + '_label')
+    assert 'progress' not in packet or text(packet['progress']['text']), (where, 'progress')
+    for resource in packet['resources']:
+        if resource['kind'] == 'terminate':
+            assert text(resource.get('message')), (where, 'terminal text')
+        for group in ('choices', 'rows', 'cols', 'items'):
+            assert all(text(entry['label']) for entry in resource.get(group, [])), (where, group)
+def check_error(body, where):
+    assert text(body.get('code')) and text(body.get('message')), (where, 'code and message')
+    for entry in body.get('validation', []):
+        assert text(entry.get('field')) and text(entry.get('code')) and text(entry.get('message')), (where, entry)
+def check_body(body, where):
+    if 'render_packet' in body: check_packet(body['render_packet'], where)
+    elif 'resources' in body: check_packet(body, where)
+    else: check_error(body, where)
+for case in cases:
+    if case['valid'] and case['schema'] in {'RenderPacket', 'SessionResult', 'NoSessionResult', 'InitResult', 'Error', 'ValidationError'}:
+        check_body(case['value'], case['id'])
+for filename, name in examples:
+    if name != 'Discovery': check_body(read(ROOT / 'conformance' / filename), filename)
+# Error code registry: prose table and schema agree, and each transcript uses a code under its status.
+registry = {code: int(status) for code, status in re.findall(r'^\| `([a-z_]+)` \| (\d{3}) \|', spec_text, re.M)}
+assert set(registry) == set(SCHEMA['$defs']['ErrorCode']['anyOf'][0]['enum']), registry
+for code in SCHEMA['$defs']['ValidationCode']['anyOf'][0]['enum']:
+    assert f'`{code}`' in spec_text, code
+for case in transcripts:
+    if 'request' not in case: continue
+    body, status = case['expected']['body'], case['expected']['status']
+    check_body(body, case['id'])
+    assert ('code' in body) == (status != 200), case['id']
+    if status != 200 and not body['code'].startswith('x_'):
+        assert registry[body['code']] == status, (case['id'], body['code'])
+
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):
     document = case['document']

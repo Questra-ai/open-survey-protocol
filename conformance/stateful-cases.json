@@ -28,6 +28,7 @@
           "screen_token": "example-screen",
           "screen_index": 0,
           "page_id": "example-page",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -55,7 +56,12 @@
           ],
           "actions": {
             "advance": true,
-            "back": false
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
           }
         }
       },
@@ -95,6 +101,7 @@
           "screen_token": "example-screen",
           "screen_index": 0,
           "page_id": "example-page",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -122,7 +129,12 @@
           ],
           "actions": {
             "advance": true,
-            "back": false
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
           }
         }
       },
@@ -162,6 +174,7 @@
           "screen_token": "example-screen-3",
           "screen_index": 2,
           "page_id": "example-page-3",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -189,7 +202,13 @@
           ],
           "actions": {
             "advance": true,
-            "back": true
+            "back": true,
+            "advance_label": "Submit",
+            "back_label": "Back"
+          },
+          "progress": {
+            "text": "Page 3 of 3",
+            "fraction": 1
           }
         }
       },
@@ -229,6 +248,7 @@
           "screen_token": "example-screen-3",
           "screen_index": 2,
           "page_id": "example-page-3",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -256,7 +276,13 @@
           ],
           "actions": {
             "advance": true,
-            "back": true
+            "back": true,
+            "advance_label": "Submit",
+            "back_label": "Back"
+          },
+          "progress": {
+            "text": "Page 3 of 3",
+            "fraction": 1
           }
         }
       },
@@ -296,6 +322,7 @@
           "screen_token": "example-screen",
           "screen_index": 0,
           "page_id": "example-page",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -323,7 +350,12 @@
           ],
           "actions": {
             "advance": true,
-            "back": false
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
           }
         }
       },
@@ -362,6 +394,7 @@
           "screen_token": "example-screen",
           "screen_index": 0,
           "page_id": "example-page",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -389,7 +422,12 @@
           ],
           "actions": {
             "advance": true,
-            "back": false
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
           }
         }
       },
@@ -421,7 +459,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Unknown page"
+        "code": "unknown_page",
+        "message": "That page does not exist in this survey."
       },
       "assertions": [
         "Session does not move",
@@ -452,7 +491,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Invalid link"
+        "code": "invalid_link",
+        "message": "This survey link is not valid."
       },
       "assertions": [
         "No session created",
@@ -482,7 +522,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Invalid link"
+        "code": "invalid_link",
+        "message": "This survey link is not valid."
       },
       "assertions": [
         "No session created",
@@ -512,7 +553,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Invalid link"
+        "code": "invalid_link",
+        "message": "This survey link is not valid."
       },
       "assertions": [
         "No session created",
@@ -634,7 +676,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Unknown request member"
+        "code": "invalid_request",
+        "message": "The request could not be understood."
       },
       "assertions": [
         "No session created",
@@ -664,7 +707,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Provide either a create body or a session bearer, not both"
+        "code": "ambiguous_credentials",
+        "message": "The request could not be understood."
       },
       "assertions": [
         "No session created or moved"
@@ -692,7 +736,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Create fields are only valid when creating a session"
+        "code": "invalid_request",
+        "message": "The request could not be understood."
       },
       "assertions": [
         "No session moved",
@@ -718,7 +763,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Unauthorized"
+        "code": "unauthorized",
+        "message": "Your session could not be found. Please use your survey link again."
       },
       "assertions": [
         "No state changed"
@@ -747,7 +793,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Stale screen token"
+        "code": "stale_screen",
+        "message": "This page has changed. Please review it and try again."
       },
       "assertions": [
         "No answers committed",
@@ -778,11 +825,13 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Validation failed",
+        "code": "validation_failed",
+        "message": "Please check your answers.",
         "validation": [
           {
             "field": "Q1",
-            "message": "Required"
+            "code": "required",
+            "message": "Please answer this question."
           }
         ]
       },
@@ -815,11 +864,13 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Validation failed",
+        "code": "validation_failed",
+        "message": "Please check your answers.",
         "validation": [
           {
             "field": "Q1",
-            "message": "Not an offered value"
+            "code": "invalid_choice",
+            "message": "Please choose one of the options shown."
           }
         ]
       },
@@ -848,7 +899,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Session is not in progress"
+        "code": "session_not_in_progress",
+        "message": "This survey session has already ended."
       },
       "assertions": [
         "Terminal state remains terminal"
@@ -874,7 +926,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Already at first screen"
+        "code": "back_unavailable",
+        "message": "You are already on the first page."
       },
       "assertions": [
         "No navigation"
@@ -900,7 +953,8 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Session expired"
+        "code": "session_expired",
+        "message": "This session has expired."
       },
       "assertions": [
         "No resumed packet"
@@ -933,6 +987,7 @@
           "screen_token": "example-screen",
           "screen_index": 0,
           "page_id": "example-page",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -960,7 +1015,12 @@
           ],
           "actions": {
             "advance": true,
-            "back": false
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
           }
         }
       },
@@ -1048,6 +1108,7 @@
           "screen_token": "example-screen",
           "screen_index": 0,
           "page_id": "example-page",
+          "locale": "en-GB",
           "resources": [
             {
               "kind": "oneOf",
@@ -1075,7 +1136,12 @@
           ],
           "actions": {
             "advance": true,
-            "back": false
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
           }
         }
       },

@@ -47,7 +47,7 @@ neither OSL nor its tools.
 
 Requests with bodies use `Content-Type: application/json`; clients SHOULD request
 `Accept: application/json`. Session successes are always HTTP 200 with
-`{"session_token":"…","mode":"live","debug":false,"render_packet":{"screen_token":"…","screen_index":0,"page_id":"…","resources":[],"actions":{"advance":true,"back":false}}}`.
+`{"session_token":"…","mode":"live","debug":false,"render_packet":{"screen_token":"…","screen_index":0,"page_id":"…","resources":[],"actions":{"advance":true,"back":false,"advance_label":"Next"}}}`.
 A create outside the fielding window is also HTTP 200 but carries no session token
 (see [Session initialization](#session-initialization)).
 Resource arrays may contain multiple resources. Tokens in this document are synthetic.
@@ -144,8 +144,8 @@ error. The server MUST answer HTTP 200 with a `NoSessionResult`: a `render_packe
 and no `session_token`, for example
 `{"render_packet":{"screen_token":"none","screen_index":0,"resources":[{"kind":"terminate","name":"Unavailable","code":"not_yet_open","status":"not_yet_open","message":"This survey opens on 1 December."}],"actions":{"advance":false,"back":false}}}`.
 The packet holds exactly one `terminate` resource whose status is `not_yet_open` or
-`closed`, with a server-supplied `message`, so a client with no copy of its own can
-still tell the respondent what happened. No session is created and no link use is
+`closed`, with the required server-supplied `message`, so a client with no copy of
+its own can still tell the respondent what happened. No session is created and no link use is
 consumed. The packet's `screen_token` is a placeholder that no operation accepts and
 its `screen_index` is 0. The client renders it like any terminal packet, MUST NOT
 call advance, back or resume for it, and MAY create again later. A server MUST apply
@@ -246,6 +246,44 @@ does not authorize the requested survey or mode. An expired preview
 session yields 410. Generalized expiry, retention and restart recovery remain D03;
 no durable-session guarantee follows from this draft.
 
+## Human-readable strings
+
+A client holds no copy of its own. Every string a respondent reads comes from the
+server, already in the session's resolved locale, inside a render packet or an error
+body. A client MUST display these strings as given. It MUST NOT translate, replace,
+reword or assemble them, and MUST NOT supply a default where one is absent: an
+absent optional string means nothing is shown. A packet MUST carry:
+
+| String | Carried in | Presence |
+| --- | --- | --- |
+| Advance label, such as "Next", or "Submit" on the last page | `actions.advance_label` | Required when `actions.advance` is true |
+| Back label | `actions.back_label` | Required when `actions.back` is true |
+| Progress text | `progress.text` | Required whenever the server wants progress shown; otherwise `progress` is absent |
+| Terminal text, including the not-yet-open and closed messages | `terminate.message` | Required |
+| Question and content text | `prompt`, `instructions`, `content`, every `label`, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt`, `alt` | As the catalog requires; otherwise as authored |
+
+Error bodies carry the rest: the display `message` of every error and of every
+validation entry ([Errors and retry safety](#errors-and-retry-safety)).
+
+The server chooses each label for the screen at hand. A client cannot tell that a
+page is the last one and MUST NOT derive a label from position, `screen_index` or
+resource kinds. `progress` is `{"text":"Page 2 of 5","fraction":0.4}`; the optional
+`fraction`, from 0 to 1, drives a non-text indicator only. A client MUST NOT build
+progress text from `fraction`, `screen_index` or anything else, and shows no progress
+when `progress` is absent. Number, date and plural formatting inside a string is the
+server's work.
+
+**Locale is opaque to the client.** A packet MAY echo the resolved locale as `locale`.
+The value is whatever the server resolved and need not equal the requested one. A
+client MUST NOT parse it, choose or format strings by it, or send it back; it MAY
+hand it unchanged to the platform as the content language. Text direction and other
+presentation hints are not defined by this draft (D08).
+
+Conditions that originate in the client and have no server string, namely a transport
+failure, a non-JSON response or an unsupported resource kind, are not survey copy.
+A client SHOULD signal them without natural-language text of its own where it can;
+their presentation is outside this draft (D07, D08).
+
 ## Typed resources and answers
 
 Preserve JSON string, number and boolean values exactly: `1`, `"1"`, and `true`
@@ -264,7 +302,7 @@ constraints and routing rules need not be disclosed in a packet.
 | `present` | content | none |
 | `image`, `video`, `audio`, `file` | source; optional mimeType, alt | none |
 | `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
-| `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`); optional message | none |
+| `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message | none |
 
 Input resources may include `prompt` and `instructions`. Choices contain `value`
 and `label`, optionally `locked`, `exclusive`, `otherSpecify`. These annotations
@@ -292,10 +330,15 @@ Entry tracing, other-specify behavior and rich content need further profiles (D0
 
 ## Errors and retry safety
 
-Domain errors use `{"error":"human-readable explanation"}`. Clients MUST use HTTP
-status, not exact message text, for coarse error handling. Answer validation uses
-422 and `{"error":"Validation failed","validation":[{"field":"Q1","message":"Required"}]}`.
-Field paths beyond top-level resource names and stable error codes remain D07.
+Every error body is `{"code":"stale_screen","message":"This page has changed. Please review it and try again."}`.
+`code` is machine-readable. `message` is the display string, in the session's locale,
+or resolved from the requested `locale` when no session exists. Clients MUST branch
+on HTTP status and `code`, never on message text, and display `message` as given.
+Answer validation uses 422 and
+`{"code":"validation_failed","message":"Please check your answers.","validation":[{"field":"Q1","code":"required","message":"Please answer this question."}]}`.
+Each entry names the resource in `field`, the reason in `code` and the text to show
+beside that resource in `message`. Field paths beyond top-level resource names
+remain D07.
 
 | Status | Session meaning |
 | --- | --- |
@@ -304,6 +347,35 @@ Field paths beyond top-level resource names and stable error codes remain D07.
 | 409 | Stale/concurrent transition; unavailable back |
 | 410 | Expired preview session; broader lifecycle policy pending |
 | 422 | Rejected answers with validation entries (advance) |
+
+Initial error code registry. Each code belongs to one status:
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `invalid_request` | 400 | Malformed JSON, unknown member, wrong type, or create fields on resume |
+| `ambiguous_credentials` | 400 | Create body sent together with a session bearer |
+| `session_not_in_progress` | 400 | Navigation on a terminal session |
+| `unknown_page` | 400 | `debug_page` names no page, in a debug session |
+| `unauthorized` | 401 | Missing, malformed or unknown session bearer |
+| `invalid_link` | 401 | Unknown, expired, revoked or exhausted link, or one not authorizing the requested survey or mode |
+| `stale_screen` | 409 | The screen token is not the current one |
+| `back_unavailable` | 409 | First screen, or back disabled by policy |
+| `conflict` | 409 | A concurrent state update won |
+| `session_expired` | 410 | The session has expired |
+| `validation_failed` | 422 | Answers rejected; `validation` lists the entries |
+
+Validation entry codes: `required` (no answer where one is needed), `invalid_choice`
+(a value that was not offered), `invalid_type` (wrong JSON type or answer shape),
+`invalid_format` (right type, unacceptable form, such as a date), `out_of_range`
+(outside a numeric or date bound), `too_few` and `too_many` (cardinality),
+`constraint_failed` (any other declared constraint, such as a sum) and `unknown_field`
+(an answer keyed by a name that is not on the screen).
+
+The registry is extensible. Later drafts may add codes, and an implementation MAY
+add its own under the prefix `x_`. Codes are lowercase `snake_case`. A client MUST
+NOT fail on a code it does not know: it treats an unknown error code as the generic
+meaning of its HTTP status, an unknown entry code as a generic rejected answer, and
+still displays the `message`.
 
 An advance key is scoped to a session. Clients retrying an uncertain advance MUST
 reuse the exact original body and key, and MUST NOT reuse a key for another action.

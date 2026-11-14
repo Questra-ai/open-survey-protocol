@@ -43,6 +43,13 @@ packets add `page_id`, required unless terminal; session results add the boolean
 ignored by every other session. Back and advance bodies are unchanged. The baseline
 has no debug jump; this is a draft proposal. The open remainder is noted under D04.
 
+Deliberate changes from the wire baseline (human-readable strings): the error
+envelope `{"error":"…"}` becomes `{"code":"…","message":"…"}`; validation entries
+add `code`; `actions` adds `advance_label` and `back_label`, each required when its
+action is enabled; `terminate.message` becomes required; render packets add optional
+`progress` and `locale`. The baseline carried none of these labels and no error
+codes, and left that copy to the client. This resolves the error-code part of D07.
+
 The typed catalog includes more than the teaching renderer. Behavioral questions
 remain for advanced fields; inclusion in a shape catalog does not establish full
 interoperability. No tutorial fields or internal rules are part of this protocol.

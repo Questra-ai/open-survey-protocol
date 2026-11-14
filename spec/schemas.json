@@ -644,14 +644,16 @@
           ]
         },
         "message": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
         "kind",
         "name",
         "code",
-        "status"
+        "status",
+        "message"
       ],
       "additionalProperties": false
     },
@@ -712,11 +714,73 @@
         },
         "back": {
           "type": "boolean"
+        },
+        "advance_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "back_label": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
         "advance",
         "back"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "advance"
+            ],
+            "properties": {
+              "advance": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "advance_label"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "back"
+            ],
+            "properties": {
+              "back": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "back_label"
+            ]
+          }
+        }
+      ]
+    },
+    "Progress": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "text"
       ],
       "additionalProperties": false
     },
@@ -735,6 +799,11 @@
           "minLength": 1,
           "description": "Stable page identifier; required unless the packet is terminal."
         },
+        "locale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Resolved locale, echoed. Opaque to the client."
+        },
         "resources": {
           "type": "array",
           "items": {
@@ -743,6 +812,9 @@
         },
         "actions": {
           "$ref": "#/$defs/Actions"
+        },
+        "progress": {
+          "$ref": "#/$defs/Progress"
         },
         "min_dwell_seconds": {
           "type": "number",
@@ -1199,23 +1271,78 @@
       ],
       "additionalProperties": false
     },
+    "ErrorCode": {
+      "description": "Initial registry (osp.md). Extensible: later drafts add codes; implementations use the x_ prefix.",
+      "anyOf": [
+        {
+          "enum": [
+            "invalid_request",
+            "ambiguous_credentials",
+            "session_not_in_progress",
+            "unknown_page",
+            "unauthorized",
+            "invalid_link",
+            "stale_screen",
+            "back_unavailable",
+            "conflict",
+            "session_expired",
+            "validation_failed"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^x_[a-z0-9_]+$"
+        }
+      ]
+    },
+    "ValidationCode": {
+      "description": "Initial registry of validation entry codes (osp.md). Extensible like ErrorCode.",
+      "anyOf": [
+        {
+          "enum": [
+            "required",
+            "invalid_choice",
+            "invalid_type",
+            "invalid_format",
+            "out_of_range",
+            "too_few",
+            "too_many",
+            "constraint_failed",
+            "unknown_field"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^x_[a-z0-9_]+$"
+        }
+      ]
+    },
     "Error": {
       "type": "object",
       "properties": {
-        "error": {
-          "type": "string"
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
-        "error"
+        "code",
+        "message"
       ],
       "additionalProperties": false
     },
     "ValidationError": {
       "type": "object",
       "properties": {
-        "error": {
-          "type": "string"
+        "code": {
+          "const": "validation_failed"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
         },
         "validation": {
           "type": "array",
@@ -1225,12 +1352,17 @@
               "field": {
                 "type": "string"
               },
+              "code": {
+                "$ref": "#/$defs/ValidationCode"
+              },
               "message": {
-                "type": "string"
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
               "field",
+              "code",
               "message"
             ],
             "additionalProperties": false
@@ -1238,7 +1370,8 @@
         }
       },
       "required": [
-        "error",
+        "code",
+        "message",
         "validation"
       ],
       "additionalProperties": false

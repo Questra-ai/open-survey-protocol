@@ -6,6 +6,7 @@
     "screen_token": "example-screen",
     "screen_index": 0,
     "page_id": "example-page",
+    "locale": "en-GB",
     "resources": [
       {
         "kind": "oneOf",
@@ -33,7 +34,12 @@
     ],
     "actions": {
       "advance": true,
-      "back": false
+      "back": false,
+      "advance_label": "Next"
+    },
+    "progress": {
+      "text": "Page 1 of 3",
+      "fraction": 0
     }
   }
 }

@@ -81,11 +81,13 @@
     "schema": "ValidationError",
     "valid": true,
     "value": {
-      "error": "Validation failed",
+      "code": "validation_failed",
+      "message": "Please check your answers.",
       "validation": [
         {
           "field": "Q1",
-          "message": "Required"
+          "code": "required",
+          "message": "Please answer this question."
         }
       ]
     }
@@ -95,7 +97,33 @@
     "schema": "Error",
     "valid": true,
     "value": {
-      "error": "Stale screen token"
+      "code": "stale_screen",
+      "message": "This page has changed. Please review it and try again."
+    }
+  },
+  {
+    "id": "extension-error-code",
+    "schema": "Error",
+    "valid": true,
+    "value": {
+      "code": "x_maintenance",
+      "message": "The survey is briefly unavailable. Please try again shortly."
+    }
+  },
+  {
+    "id": "extension-validation-code",
+    "schema": "ValidationError",
+    "valid": true,
+    "value": {
+      "code": "validation_failed",
+      "message": "Please check your answers.",
+      "validation": [
+        {
+          "field": "Q1",
+          "code": "x_profanity",
+          "message": "Please rephrase your answer."
+        }
+      ]
     }
   },
   {
@@ -367,6 +395,7 @@
         "screen_token": "example-screen",
         "screen_index": 0,
         "page_id": "example-page",
+        "locale": "en-GB",
         "resources": [
           {
             "kind": "oneOf",
@@ -394,7 +423,12 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
+        },
+        "progress": {
+          "text": "Page 1 of 3",
+          "fraction": 0
         }
       }
     }
@@ -411,6 +445,7 @@
         "screen_token": "example-screen",
         "screen_index": 0,
         "page_id": "example-page",
+        "locale": "en-GB",
         "resources": [
           {
             "kind": "oneOf",
@@ -438,7 +473,12 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
+        },
+        "progress": {
+          "text": "Page 1 of 3",
+          "fraction": 0
         }
       }
     }
@@ -482,7 +522,9 @@
         ],
         "actions": {
           "advance": true,
-          "back": true
+          "back": true,
+          "advance_label": "Next",
+          "back_label": "Back"
         }
       }
     }
@@ -608,6 +650,100 @@
     }
   },
   {
+    "id": "last-page-submit-label",
+    "schema": "RenderPacket",
+    "valid": true,
+    "value": {
+      "screen_token": "example-last",
+      "screen_index": 2,
+      "page_id": "example-page-3",
+      "locale": "en-GB",
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": true,
+        "advance_label": "Submit",
+        "back_label": "Back"
+      },
+      "progress": {
+        "text": "Page 3 of 3",
+        "fraction": 1
+      }
+    }
+  },
+  {
+    "id": "no-progress",
+    "schema": "RenderPacket",
+    "valid": true,
+    "value": {
+      "screen_token": "example-screen",
+      "screen_index": 0,
+      "page_id": "example-page",
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": false,
+        "advance_label": "Next"
+      }
+    }
+  },
+  {
+    "id": "progress-text-only",
+    "schema": "Progress",
+    "valid": true,
+    "value": {
+      "text": "Almost done"
+    }
+  },
+  {
     "id": "dwell",
     "schema": "RenderPacket",
     "valid": true,
@@ -642,7 +778,8 @@
       ],
       "actions": {
         "advance": true,
-        "back": false
+        "back": false,
+        "advance_label": "Next"
       },
       "min_dwell_seconds": 2,
       "screen_shown_at": "2026-10-03T12:00:00Z"
@@ -956,7 +1093,8 @@
       ],
       "actions": {
         "advance": "true",
-        "back": false
+        "back": false,
+        "advance_label": "Next"
       }
     }
   },
@@ -1034,7 +1172,8 @@
       ],
       "actions": {
         "advance": false,
-        "back": true
+        "back": true,
+        "back_label": "Back"
       }
     }
   },
@@ -1075,7 +1214,8 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
         }
       },
       "debug": false
@@ -1119,7 +1259,8 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
         }
       }
     }
@@ -1159,7 +1300,8 @@
       ],
       "actions": {
         "advance": true,
-        "back": false
+        "back": false,
+        "advance_label": "Next"
       }
     }
   },
@@ -1201,7 +1343,8 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
         }
       }
     }
@@ -1245,7 +1388,8 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
         }
       }
     }
@@ -1289,7 +1433,9 @@
         ],
         "actions": {
           "advance": true,
-          "back": true
+          "back": true,
+          "advance_label": "Next",
+          "back_label": "Back"
         }
       }
     }
@@ -1381,7 +1527,8 @@
         ],
         "actions": {
           "advance": true,
-          "back": false
+          "back": false,
+          "advance_label": "Next"
         }
       }
     }
@@ -1421,7 +1568,8 @@
       ],
       "actions": {
         "advance": true,
-        "back": false
+        "back": false,
+        "advance_label": "Next"
       },
       "min_dwell_seconds": 1
     }
@@ -1431,12 +1579,173 @@
     "schema": "ValidationError",
     "valid": false,
     "value": {
-      "error": "bad",
+      "code": "validation_failed",
+      "message": "bad",
       "validation": [
         {
-          "message": "Required"
+          "code": "required",
+          "message": "Please answer this question."
         }
       ]
+    }
+  },
+  {
+    "id": "baseline-error-envelope",
+    "schema": "Error",
+    "valid": false,
+    "value": {
+      "error": "Stale screen token"
+    }
+  },
+  {
+    "id": "error-missing-code",
+    "schema": "Error",
+    "valid": false,
+    "value": {
+      "message": "This page has changed."
+    }
+  },
+  {
+    "id": "error-missing-message",
+    "schema": "Error",
+    "valid": false,
+    "value": {
+      "code": "stale_screen"
+    }
+  },
+  {
+    "id": "error-empty-message",
+    "schema": "Error",
+    "valid": false,
+    "value": {
+      "code": "stale_screen",
+      "message": ""
+    }
+  },
+  {
+    "id": "error-unregistered-code",
+    "schema": "Error",
+    "valid": false,
+    "value": {
+      "code": "teapot",
+      "message": "Unexpected"
+    }
+  },
+  {
+    "id": "validation-entry-missing-code",
+    "schema": "ValidationError",
+    "valid": false,
+    "value": {
+      "code": "validation_failed",
+      "message": "Please check your answers.",
+      "validation": [
+        {
+          "field": "Q1",
+          "message": "Please answer this question."
+        }
+      ]
+    }
+  },
+  {
+    "id": "validation-wrong-code",
+    "schema": "ValidationError",
+    "valid": false,
+    "value": {
+      "code": "stale_screen",
+      "message": "Please check your answers.",
+      "validation": []
+    }
+  },
+  {
+    "id": "advance-without-label",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-screen",
+      "screen_index": 0,
+      "page_id": "example-page",
+      "locale": "en-GB",
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Example_oneOf",
+          "choices": [
+            {
+              "value": 1,
+              "label": "One"
+            },
+            {
+              "value": "1",
+              "label": "Text one"
+            },
+            {
+              "value": false,
+              "label": "No"
+            }
+          ]
+        },
+        {
+          "kind": "present",
+          "name": "Intro",
+          "content": "Synthetic survey"
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": false
+      },
+      "progress": {
+        "text": "Page 1 of 3",
+        "fraction": 0
+      }
+    }
+  },
+  {
+    "id": "back-without-label",
+    "schema": "Actions",
+    "valid": false,
+    "value": {
+      "advance": true,
+      "back": true,
+      "advance_label": "Next"
+    }
+  },
+  {
+    "id": "empty-action-label",
+    "schema": "Actions",
+    "valid": false,
+    "value": {
+      "advance": true,
+      "back": false,
+      "advance_label": ""
+    }
+  },
+  {
+    "id": "terminate-without-message",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete"
+    }
+  },
+  {
+    "id": "progress-without-text",
+    "schema": "Progress",
+    "valid": false,
+    "value": {
+      "fraction": 0.5
+    }
+  },
+  {
+    "id": "progress-fraction-range",
+    "schema": "Progress",
+    "valid": false,
+    "value": {
+      "text": "Page 2 of 3",
+      "fraction": 40
     }
   },
   {
