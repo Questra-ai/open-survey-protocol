@@ -212,6 +212,13 @@
         }
       ]
     },
+    "Annotations": {
+      "description": "Author-supplied annotations, passed through exactly as authored. Contents are deliberately open: any key, any JSON value. Servers never interpret them; clients ignore those they do not recognise.",
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      }
+    },
     "oneOf": {
       "type": "object",
       "properties": {
@@ -232,6 +239,9 @@
           "items": {
             "$ref": "#/$defs/Choice"
           }
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -261,6 +271,9 @@
           "items": {
             "$ref": "#/$defs/Choice"
           }
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -290,6 +303,9 @@
           "items": {
             "$ref": "#/$defs/Choice"
           }
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -319,6 +335,9 @@
           "items": {
             "$ref": "#/$defs/Choice"
           }
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -348,6 +367,9 @@
           "items": {
             "$ref": "#/$defs/Choice"
           }
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -390,6 +412,9 @@
         },
         "noAnswer": {
           "$ref": "#/$defs/NoAnswer"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -428,6 +453,9 @@
         },
         "matrixAnswer": {
           "$ref": "#/$defs/MatrixMode"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -465,6 +493,9 @@
         },
         "rightLabel": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -487,6 +518,9 @@
         },
         "content": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -513,6 +547,9 @@
         },
         "alt": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -539,6 +576,9 @@
         },
         "alt": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -565,6 +605,9 @@
         },
         "alt": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -591,6 +634,9 @@
         },
         "alt": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -614,6 +660,9 @@
         },
         "instructions": {
           "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -646,6 +695,9 @@
         "message": {
           "type": "string",
           "minLength": 1
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [
@@ -823,6 +875,9 @@
         "screen_shown_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
         }
       },
       "required": [

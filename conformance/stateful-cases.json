@@ -1170,6 +1170,194 @@
     ]
   },
   {
+    "id": "annotations-pass-through",
+    "given": "Session is on example-page-2; its page and the Outfit element were authored with the annotations shown in the session-annotated fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-annotated",
+          "screen_index": 1,
+          "page_id": "example-page-2",
+          "locale": "en-GB",
+          "annotations": {
+            "ui/theme": "studio",
+            "x-unknown/page-hint": [
+              1,
+              2,
+              3
+            ]
+          },
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Outfit",
+              "prompt": "Which outfit do you prefer?",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "Coat"
+                },
+                {
+                  "value": 2,
+                  "label": "Jacket"
+                }
+              ],
+              "annotations": {
+                "ui/component": "mannequin",
+                "x-unknown/never-declared": {
+                  "layout": [
+                    1,
+                    "two",
+                    true,
+                    null,
+                    {
+                      "deep": {}
+                    }
+                  ],
+                  "weight": 0.5
+                }
+              }
+            },
+            {
+              "kind": "present",
+              "name": "Note",
+              "content": "Choose one option.",
+              "annotations": {}
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": true,
+            "advance_label": "Next",
+            "back_label": "Back"
+          },
+          "progress": {
+            "text": "Page 2 of 3",
+            "fraction": 0.5
+          }
+        }
+      },
+      "assertions": [
+        "Every authored annotation is present with the same key and an equal JSON value",
+        "Nothing added, dropped, renamed, defaulted or localized",
+        "Server behavior does not depend on any annotation"
+      ]
+    }
+  },
+  {
+    "id": "unknown-annotation-canonical-answer",
+    "given": "Current packet is the session-annotated fixture; the client recognises none of its annotations",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-annotated",
+        "answers": {
+          "Outfit": 2
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 2,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Client rendered Outfit as a canonical oneOf",
+        "No unsupported-capability outcome was raised",
+        "Answer has the canonical oneOf shape and an offered code"
+      ]
+    }
+  },
+  {
+    "id": "annotation-does-not-change-answer-shape",
+    "given": "Current packet is the session-annotated fixture; a client that recognises ui/component submits a component-specific value",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-annotated",
+        "answers": {
+          "Outfit": {
+            "dropped_on": "mannequin",
+            "item": 2
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Outfit",
+            "code": "invalid_type",
+            "message": "Please choose one of the options shown."
+          }
+        ]
+      },
+      "assertions": [
+        "Validation is that of a canonical oneOf",
+        "Annotations never widen or alter the accepted answer shape",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
     "id": "arbitrary-page-client",
     "given": "A client showing example-page receives a result whose packet has a different page_id and a non-adjacent screen_index",
     "assertions": [

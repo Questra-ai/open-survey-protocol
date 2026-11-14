@@ -1,0 +1,67 @@
+{
+  "session_token": "example-session",
+  "mode": "live",
+  "debug": false,
+  "render_packet": {
+    "screen_token": "example-annotated",
+    "screen_index": 1,
+    "page_id": "example-page-2",
+    "locale": "en-GB",
+    "annotations": {
+      "ui/theme": "studio",
+      "x-unknown/page-hint": [
+        1,
+        2,
+        3
+      ]
+    },
+    "resources": [
+      {
+        "kind": "oneOf",
+        "name": "Outfit",
+        "prompt": "Which outfit do you prefer?",
+        "choices": [
+          {
+            "value": 1,
+            "label": "Coat"
+          },
+          {
+            "value": 2,
+            "label": "Jacket"
+          }
+        ],
+        "annotations": {
+          "ui/component": "mannequin",
+          "x-unknown/never-declared": {
+            "layout": [
+              1,
+              "two",
+              true,
+              null,
+              {
+                "deep": {}
+              }
+            ],
+            "weight": 0.5
+          }
+        }
+      },
+      {
+        "kind": "present",
+        "name": "Note",
+        "content": "Choose one option.",
+        "annotations": {}
+      }
+    ],
+    "actions": {
+      "advance": true,
+      "back": true,
+      "advance_label": "Next",
+      "back_label": "Back"
+    },
+    "progress": {
+      "text": "Page 2 of 3",
+      "fraction": 0.5
+    }
+  }
+}

@@ -54,7 +54,7 @@ for case in cases:
     validator = Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
     errors = list(validator.iter_errors(case['value']))
     assert (not errors) == case['valid'], (case['id'], [e.message for e in errors])
-examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult')]
+examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult')]
 for filename, name in examples:
     Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
 
@@ -147,6 +147,25 @@ for case in transcripts:
     assert ('code' in body) == (status != 200), case['id']
     if status != 200 and not body['code'].startswith('x_'):
         assert registry[body['code']] == status, (case['id'], body['code'])
+
+# Annotations: open contents on every resource and on the packet, and never needed to render.
+resource_kinds = [ref['$ref'].split('/')[-1] for ref in SCHEMA['$defs']['Resource']['oneOf']]
+for name in resource_kinds + ['RenderPacket']:
+    assert SCHEMA['$defs'][name]['properties']['annotations'] == {'$ref': '#/$defs/Annotations'}, name
+assert 'properties' not in SCHEMA['$defs']['Annotations'] and 'additionalProperties' not in SCHEMA['$defs']['Annotations']
+def strip_annotations(packet):
+    packet = {k: v for k, v in packet.items() if k != 'annotations'}
+    packet['resources'] = [{k: v for k, v in r.items() if k != 'annotations'} for r in packet['resources']]
+    return packet
+annotated = read(ROOT / 'conformance/session-annotated.json')['render_packet']
+bags = [annotated.get('annotations', {})] + [r.get('annotations', {}) for r in annotated['resources']]
+assert any(key.startswith('x-unknown/') for bag in bags for key in bag), 'fixture needs an unknown annotation'
+canonical = strip_annotations(annotated)
+assert canonical != annotated
+Draft202012Validator({**SCHEMA, '$ref': '#/$defs/RenderPacket'}).validate(canonical)
+check_packet(canonical, 'session-annotated without annotations')
+for required_case in ['annotations-pass-through', 'unknown-annotation-canonical-answer', 'annotation-does-not-change-answer-shape']:
+    assert any(c['id'] == required_case for c in transcripts), required_case
 
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):

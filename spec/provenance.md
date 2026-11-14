@@ -50,6 +50,11 @@ action is enabled; `terminate.message` becomes required; render packets add opti
 `progress` and `locale`. The baseline carried none of these labels and no error
 codes, and left that copy to the client. This resolves the error-code part of D07.
 
+Deliberate change from the wire baseline (annotations): every resource and the
+render packet may carry an `annotations` object, passed through from authoring
+without interpretation. The baseline has no such member. It relates to D01, as the
+one place where the strict profile accepts unknown members, and to D08.
+
 The typed catalog includes more than the teaching renderer. Behavioral questions
 remain for advanced fields; inclusion in a shape catalog does not establish full
 interoperability. No tutorial fields or internal rules are part of this protocol.

@@ -304,8 +304,9 @@ constraints and routing rules need not be disclosed in a packet.
 | `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
 | `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message | none |
 
-Input resources may include `prompt` and `instructions`. Choices contain `value`
-and `label`, optionally `locked`, `exclusive`, `otherSpecify`. These annotations
+Input resources may include `prompt` and `instructions`; every resource may include
+`annotations` ([Annotations](#annotations)). Choices contain `value`
+and `label`, optionally `locked`, `exclusive`, `otherSpecify`. These flags
 are not permission to bypass server validation. Complete choice labels must work
 without nonstandard conjoint attribute tables. Supported scalar types are text,
 paragraph, number, integer, boolean and date. Integer answers MUST be integral;
@@ -323,10 +324,53 @@ Unknown resource kinds or unsupported semantic features MUST cause a clear clien
 unsupported-capability outcome before submission; clients MUST NOT silently hide
 questions, drop offered choices, or submit fabricated answers. There is no required
 client support for every catalog entry yet (D01). Strict draft schema fixtures reject
-unknown object fields; future extension tolerance remains D01. Optional packet
+unknown object fields, except inside `annotations`; other extension tolerance remains D01. Optional packet
 `min_dwell_seconds` and `screen_shown_at` describe a server-enforced hold; a positive
 hold requires the timestamp. Timer presentation does not replace server enforcement.
 Entry tracing, other-specify behavior and rich content need further profiles (D05/D08).
+
+## Annotations
+
+An annotation is an author-supplied key and value attached to a survey element, such
+as `"ui/component":"mannequin"`. A front end may use it to choose how to present a
+resource; nothing else in this protocol depends on it. Every resource MAY carry an
+`annotations` member, and the packet MAY carry one for the page. Each is a JSON
+object. Its member names are annotation keys, non-empty strings namespaced as
+`namespace/name` by convention, and its values are arbitrary JSON: string, number,
+boolean, null, array or object, to any depth.
+
+**Servers pass annotations through untouched.** The object MUST hold exactly the
+annotations authored on that element, with the same keys and equal JSON values. A
+server MUST NOT interpret them or check them against any vocabulary, and MUST NOT
+add, drop, rename, merge, inherit, default, localize or otherwise rewrite them. No
+annotation may influence routing, validation, answer shapes, action availability or
+any string. An element without annotations has no `annotations` member or an empty
+object; clients MUST treat the two alike. Annotations authored on constructs with
+no packet counterpart, such as groups and loops, are not carried by this draft.
+
+**Clients fall back to the canonical type.** A client MUST ignore every annotation
+key or value it does not recognise and render the resource by its canonical `kind`.
+An unknown annotation is never an unsupported capability and never an error. An
+annotation a client does recognise MAY change presentation only: the answer MUST
+keep exactly the canonical answer shape of the resource's `kind`, use only offered
+codes, and face the same server validation. A client MUST NOT send annotations back
+and MUST NOT show annotation keys or values to a respondent as text; they are not
+[human-readable strings](#human-readable-strings) and are never localized.
+
+**Open contents in a strict profile.** The fixtures reject unknown object members
+everywhere else. `annotations` is the deliberate exception: any key and any JSON
+value is valid inside it. Only the member itself is constrained, to be an object.
+
+Annotations reach every respondent's client. Because the server does not interpret
+them, it cannot filter them: authors MUST NOT put secrets, hidden variables or
+routing logic in annotations. Clients MUST treat them as untrusted data, never as
+code or markup, and MUST NOT fetch a URL found in one with session credentials.
+
+Which annotations a client understands is declared in its Open Survey Client
+Discovery annotations document, not negotiated here. In Open Survey Language they
+are the `annotations` attribute of an element or page
+([open-survey-language#9](https://github.com/Questra-ai/open-survey-language/issues/9));
+any other authoring source may supply them, and OSL is not required.
 
 ## Errors and retry safety
 

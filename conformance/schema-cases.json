@@ -384,6 +384,88 @@
     }
   },
   {
+    "id": "resource-unknown-annotation",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "oneOf",
+      "name": "Outfit",
+      "prompt": "Which outfit do you prefer?",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Coat"
+        },
+        {
+          "value": 2,
+          "label": "Jacket"
+        }
+      ],
+      "annotations": {
+        "ui/component": "mannequin",
+        "x-unknown/never-declared": {
+          "layout": [
+            1,
+            "two",
+            true,
+            null,
+            {
+              "deep": {}
+            }
+          ],
+          "weight": 0.5
+        }
+      }
+    }
+  },
+  {
+    "id": "resource-empty-annotations",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "present",
+      "name": "Note",
+      "content": "Choose one option.",
+      "annotations": {}
+    }
+  },
+  {
+    "id": "resource-terminate-annotated",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "annotations": {
+        "ui/confetti": true
+      }
+    }
+  },
+  {
+    "id": "annotations-any-json",
+    "schema": "Annotations",
+    "valid": true,
+    "value": {
+      "a/string": "s",
+      "a/number": 1.5,
+      "a/boolean": false,
+      "a/null": null,
+      "a/array": [
+        [],
+        {}
+      ],
+      "a/object": {
+        "unknown": {
+          "nested": "freely"
+        }
+      },
+      "unnamespaced": 1
+    }
+  },
+  {
     "id": "multi-resource-success",
     "schema": "SessionResult",
     "valid": true,
@@ -479,6 +561,78 @@
         "progress": {
           "text": "Page 1 of 3",
           "fraction": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "annotated-session",
+    "schema": "SessionResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "debug": false,
+      "render_packet": {
+        "screen_token": "example-annotated",
+        "screen_index": 1,
+        "page_id": "example-page-2",
+        "locale": "en-GB",
+        "annotations": {
+          "ui/theme": "studio",
+          "x-unknown/page-hint": [
+            1,
+            2,
+            3
+          ]
+        },
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Outfit",
+            "prompt": "Which outfit do you prefer?",
+            "choices": [
+              {
+                "value": 1,
+                "label": "Coat"
+              },
+              {
+                "value": 2,
+                "label": "Jacket"
+              }
+            ],
+            "annotations": {
+              "ui/component": "mannequin",
+              "x-unknown/never-declared": {
+                "layout": [
+                  1,
+                  "two",
+                  true,
+                  null,
+                  {
+                    "deep": {}
+                  }
+                ],
+                "weight": 0.5
+              }
+            }
+          },
+          {
+            "kind": "present",
+            "name": "Note",
+            "content": "Choose one option.",
+            "annotations": {}
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": true,
+          "advance_label": "Next",
+          "back_label": "Back"
+        },
+        "progress": {
+          "text": "Page 2 of 3",
+          "fraction": 0.5
         }
       }
     }
@@ -1120,6 +1274,172 @@
         }
       ],
       "tutorial": {}
+    }
+  },
+  {
+    "id": "annotations-not-object",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "oneOf",
+      "name": "Outfit",
+      "prompt": "Which outfit do you prefer?",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Coat"
+        },
+        {
+          "value": 2,
+          "label": "Jacket"
+        }
+      ],
+      "annotations": [
+        "ui/component"
+      ]
+    }
+  },
+  {
+    "id": "annotations-string",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "oneOf",
+      "name": "Outfit",
+      "prompt": "Which outfit do you prefer?",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Coat"
+        },
+        {
+          "value": 2,
+          "label": "Jacket"
+        }
+      ],
+      "annotations": "mannequin"
+    }
+  },
+  {
+    "id": "annotations-null",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-annotated",
+      "screen_index": 1,
+      "page_id": "example-page-2",
+      "locale": "en-GB",
+      "annotations": null,
+      "resources": [
+        {
+          "kind": "oneOf",
+          "name": "Outfit",
+          "prompt": "Which outfit do you prefer?",
+          "choices": [
+            {
+              "value": 1,
+              "label": "Coat"
+            },
+            {
+              "value": 2,
+              "label": "Jacket"
+            }
+          ],
+          "annotations": {
+            "ui/component": "mannequin",
+            "x-unknown/never-declared": {
+              "layout": [
+                1,
+                "two",
+                true,
+                null,
+                {
+                  "deep": {}
+                }
+              ],
+              "weight": 0.5
+            }
+          }
+        },
+        {
+          "kind": "present",
+          "name": "Note",
+          "content": "Choose one option.",
+          "annotations": {}
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "back": true,
+        "advance_label": "Next",
+        "back_label": "Back"
+      },
+      "progress": {
+        "text": "Page 2 of 3",
+        "fraction": 0.5
+      }
+    }
+  },
+  {
+    "id": "annotations-empty-key",
+    "schema": "Annotations",
+    "valid": false,
+    "value": {
+      "": "x"
+    }
+  },
+  {
+    "id": "annotations-on-choice",
+    "schema": "Choice",
+    "valid": false,
+    "value": {
+      "value": 1,
+      "label": "Coat",
+      "annotations": {
+        "ui/icon": "coat"
+      }
+    }
+  },
+  {
+    "id": "annotation-outside-bag",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "oneOf",
+      "name": "Outfit",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Coat"
+        }
+      ],
+      "ui/component": "mannequin"
+    }
+  },
+  {
+    "id": "annotations-in-advance",
+    "schema": "AdvanceRequest",
+    "valid": false,
+    "value": {
+      "screen_token": "example-annotated",
+      "answers": {
+        "Outfit": 2
+      },
+      "annotations": {
+        "ui/component": "mannequin",
+        "x-unknown/never-declared": {
+          "layout": [
+            1,
+            "two",
+            true,
+            null,
+            {
+              "deep": {}
+            }
+          ],
+          "weight": 0.5
+        }
+      }
     }
   },
   {
