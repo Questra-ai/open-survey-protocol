@@ -151,7 +151,9 @@ its `screen_index` is 0. The client renders it like any terminal packet, MUST NO
 call advance, back or resume for it, and MAY create again later. A server MUST apply
 the link and mode checks first, so that this result never reveals the state of a
 survey to a caller without a valid link. Whether the window applies to `draft` and
-`test` sessions is server policy.
+`test` sessions is server policy. Its `terminate` resource MAY carry a `redirect_url`
+([Terminal redirect](#terminal-redirect)): the link has already been checked, so the
+server knows the link record the redirect is built from.
 
 If the window closes while a session is in progress, the server either lets the
 session finish or ends it, by policy. A session ended this way becomes terminal with
@@ -246,6 +248,77 @@ does not authorize the requested survey or mode. An expired preview
 session yields 410. Generalized expiry, retention and restart recovery remain D03;
 no durable-session guarantee follows from this draft.
 
+## Terminal redirect
+
+A respondent who arrives from a panel or another outside source usually has to be
+sent back there when the session ends, to a URL that tells the source how it ended.
+The `terminate` resource MAY therefore carry `redirect_url`, for example
+`{"kind":"terminate","name":"End","code":"finished","status":"complete","message":"Thank you","redirect_url":"https://panel.example/return?status=complete&pid=example-panelist"}`.
+It is allowed with every terminal status: `complete`, `screened_out`, `quota_full`
+and `closed` in a session result, and `closed` or `not_yet_open` in a
+`NoSessionResult`. No other resource, packet or result member carries a redirect
+target. An absent `redirect_url` means no redirect: the client shows the terminal
+packet and stays where it is. There is no null or empty form.
+
+**The server builds the whole URL.** The server derives it from its own records: the
+terminal status, and the redirect URLs configured for the source that the session's
+link record belongs to. It includes whatever the destination requires, such as a
+disposition and the identifier by which the destination knows this respondent, taken
+from the link record. A client supplies none of it, so the rule that a client never
+supplies respondent identity ([Session initialization](#session-initialization)) is
+unchanged; the identifier travels only from the server to the party that issued it.
+Which destination, which parameters and which statuses redirect is server policy.
+`redirect_url` MUST be an absolute `https:` URL of at most 2048 characters with no
+userinfo; the only exception is `http:` to a loopback host (`localhost`, `127.0.0.1`,
+`[::1]`) in explicit local development. It MUST NOT contain the session token or the
+link identifier, and SHOULD contain nothing the destination does not need. It is not
+a [human-readable string](#human-readable-strings) and is never shown as text.
+
+**The client navigates and adds nothing.** When a terminal packet carries a
+`redirect_url` that it accepts, a client MUST navigate the top-level browsing context
+to it. It MAY display the terminal packet first, and SHOULD NOT wait for the
+respondent to act; it needs no copy of its own, because `message` is already there. A
+client that is not a web page hands the URL to the platform's browser instead. The
+client MUST treat the value as opaque. It MUST use it exactly as given and MUST NOT
+append, remove or rewrite anything: no session token, link identifier, answer,
+standard parameter, locale or tracking value, in the query, the fragment or anywhere
+else. It MUST NOT parse it for identity, disposition or any other meaning, MUST NOT
+log it or send it to analytics, and MUST NOT request it by any other means, such as a
+background fetch, a prefetch or a frame. The disposition a source receives is the one
+the server wrote, never one the client derived from `status`.
+
+A client MUST accept only an absolute `https:` URL without userinfo, or, when it has
+been explicitly configured for local development, an `http:` URL whose host is
+loopback. It MUST NOT navigate to anything else, including a relative reference or a
+`javascript:`, `data:`, `file:` or `blob:` URL, and MUST NOT repair such a value. A
+refused `redirect_url` is not an error of the session: the client still shows the
+terminal packet and MAY signal the refusal as a client-originated condition, without
+text of its own.
+
+**Stable across resume.** Every result of a terminal session, including a resume
+(a page reload) and a replayed advance, MUST carry the same `redirect_url` as the
+response that ended the session, or none if that response had none. A respondent
+who reloads is redirected again; a source MUST therefore tolerate receiving the same
+redirect more than once, and a server MUST NOT treat a resume of a terminal session
+as a new outcome. A debug jump that leaves the terminal screen yields an ordinary
+non-terminal packet with no redirect.
+
+**Security.** `redirect_url` is the only redirect target in this protocol, and it is
+trustworthy only because it arrives in the response body of a session operation from
+the session service the client initialized with. A client MUST NOT take a redirect
+target from any other source: not from a query parameter of its own link (there is
+no `redirect`, `return` or similar standard parameter, and a client MUST NOT define
+one), an annotation, content, an error body, storage, or a message from another
+window. This is what keeps a front end from being an open redirector: nobody who
+merely crafts a link can choose the destination. A crafted link can still name a
+hostile `engine`, which is one more reason a client MAY restrict the engines it will
+contact; a client MAY also restrict redirect destinations by its own policy, and an
+unlisted destination is refused like an unsafe one. The client SHOULD navigate with
+the referrer policy `no-referrer`, because the address of the page it leaves can hold
+the link identifier, and SHOULD replace the current history entry so that going back
+does not return to a finished survey. The destination is an unrelated party: a
+client MUST NOT send it the session token and MUST NOT expose session storage to it.
+
 ## Human-readable strings
 
 A client holds no copy of its own. Every string a respondent reads comes from the
@@ -302,7 +375,7 @@ constraints and routing rules need not be disclosed in a packet.
 | `present` | content | none |
 | `image`, `video`, `audio`, `file` | source; optional mimeType, alt | none |
 | `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
-| `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message | none |
+| `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message; optional redirect_url | none |
 
 Input resources may include `prompt` and `instructions`; every resource may include
 `annotations` ([Annotations](#annotations)). Choices contain `value`
@@ -443,6 +516,12 @@ profile. Asset fetching MUST NOT carry session credentials; arbitrary script/dat
 URLs must not execute. Server policies SHOULD minimize metadata and respondent data,
 protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
 Exact transport limits are deployment policy pending D07, not a fixed teaching limit.
+
+A terminal `redirect_url` is not an asset. It is navigated to, once, under the rules
+of [Terminal redirect](#terminal-redirect), and it is the only URL in a packet that a
+client follows on the respondent's behalf. Because the server puts the destination's
+own respondent identifier in it, servers SHOULD keep it out of logs and analytics,
+and it is covered by `Cache-Control: no-store` like the rest of the response.
 
 ## References and evidence
 

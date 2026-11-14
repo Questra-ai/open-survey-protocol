@@ -1,0 +1,23 @@
+{
+  "session_token": "example-session",
+  "mode": "live",
+  "debug": false,
+  "render_packet": {
+    "screen_token": "example-final",
+    "screen_index": 3,
+    "resources": [
+      {
+        "kind": "terminate",
+        "name": "End",
+        "code": "finished",
+        "status": "complete",
+        "message": "Thank you",
+        "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+      }
+    ],
+    "actions": {
+      "advance": false,
+      "back": false
+    }
+  }
+}

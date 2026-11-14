@@ -54,7 +54,7 @@ for case in cases:
     validator = Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
     errors = list(validator.iter_errors(case['value']))
     assert (not errors) == case['valid'], (case['id'], [e.message for e in errors])
-examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult')]
+examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult'), ('session-complete-redirect.json', 'SessionResult')]
 for filename, name in examples:
     Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
 
@@ -166,6 +166,47 @@ Draft202012Validator({**SCHEMA, '$ref': '#/$defs/RenderPacket'}).validate(canoni
 check_packet(canonical, 'session-annotated without annotations')
 for required_case in ['annotations-pass-through', 'unknown-annotation-canonical-answer', 'annotation-does-not-change-answer-shape']:
     assert any(c['id'] == required_case for c in transcripts), required_case
+
+# Terminal redirect: only on terminate, server-built, absolute https (loopback http for local development).
+redirect_owners = [name for name, definition in SCHEMA['$defs'].items() if 'redirect_url' in json.dumps(definition)]
+assert redirect_owners == ['terminate'], redirect_owners
+assert SCHEMA['$defs']['terminate']['properties']['redirect_url'] == {'$ref': '#/$defs/RedirectUrl'}
+assert 'redirect_url' not in SCHEMA['$defs']['terminate']['required']
+def check_redirects(body, where):
+    packet = body.get('render_packet', body)
+    secrets = [body.get('session_token'), packet.get('screen_token')]
+    seen = 0
+    for resource in packet.get('resources', []):
+        if 'redirect_url' not in resource: continue
+        url = urlparse(resource['redirect_url'])
+        loopback = url.scheme == 'http' and url.hostname in {'localhost', '127.0.0.1', '::1'}
+        assert url.scheme == 'https' or loopback, (where, 'scheme')
+        assert url.hostname and not url.username and not url.password, (where, 'authority')
+        assert not any(secret and secret != 'none' and secret in resource['redirect_url'] for secret in secrets), (where, 'credential in redirect_url')
+        assert packet['actions'] == {'advance': False, 'back': False}, (where, 'redirect on a non-terminal packet')
+        seen += 1
+    return seen
+redirects = 0
+for case in cases:
+    if case['valid'] and case['schema'] in {'RenderPacket', 'SessionResult', 'NoSessionResult', 'InitResult'}:
+        redirects += check_redirects(case['value'], case['id'])
+    if case['valid'] and case['schema'] == 'Resource' and 'redirect_url' in case['value']:
+        redirects += check_redirects({'resources': [case['value']], 'actions': {'advance': False, 'back': False}}, case['id'])
+for filename, name in examples:
+    if name != 'Discovery': redirects += check_redirects(read(ROOT / 'conformance' / filename), filename)
+by_id = {c['id']: c for c in transcripts}
+for case in transcripts:
+    if 'request' in case and case['expected']['status'] == 200:
+        redirects += check_redirects(case['expected']['body'], case['id'])
+        assert case['request']['body'].get('link', '\0') not in json.dumps(case['expected']['body']), (case['id'], 'link identifier echoed')
+assert redirects >= 10, redirects
+for required_case in ['complete-with-redirect', 'resume-terminal-same-redirect', 'screened-out-with-redirect', 'quota-full-with-redirect', 'complete-without-redirect', 'create-closed-with-redirect', 'redirect-client-refuses-unsafe', 'redirect-client-ignores-other-sources']:
+    assert required_case in by_id, required_case
+# A resumed terminal session answers with the same redirect_url as the response that ended it.
+assert by_id['resume-terminal-same-redirect']['expected']['body'] == by_id['complete-with-redirect']['expected']['body']
+assert 'redirect_url' not in json.dumps(by_id['complete-without-redirect']['expected']['body'])
+for required_case in ['redirect-http-not-loopback', 'redirect-relative', 'redirect-userinfo', 'redirect-javascript-scheme', 'redirect-on-non-terminal-resource']:
+    assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
 
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):

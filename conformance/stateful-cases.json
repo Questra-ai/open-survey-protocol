@@ -1365,5 +1365,325 @@
       "Client does not require the packet to follow the previous page",
       "Client submits the next advance with the received screen_token only"
     ]
+  },
+  {
+    "id": "complete-with-redirect",
+    "given": "Session is on its last page; its link record belongs to a source with a complete redirect URL configured",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-last",
+        "answers": {
+          "Q9": 1
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 3,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you",
+              "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Server built redirect_url entirely from its own link and source records",
+        "redirect_url carries no session token and no link identifier",
+        "Client navigates the top-level browsing context to redirect_url exactly as given",
+        "Client appends nothing to redirect_url and does not fetch it"
+      ]
+    }
+  },
+  {
+    "id": "resume-terminal-same-redirect",
+    "given": "Session completed in complete-with-redirect; the respondent reloads the page",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 3,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you",
+              "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Same redirect_url as the response that ended the session",
+        "Client navigates again",
+        "No state change"
+      ]
+    }
+  },
+  {
+    "id": "screened-out-with-redirect",
+    "given": "An answer screens the respondent out; the source has a terminate redirect URL configured",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Example_oneOf": false
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 1,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "screened_out",
+              "status": "screened_out",
+              "message": "Thank you for your time.",
+              "redirect_url": "https://panel.example/return?status=terminate&pid=example-panelist"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Disposition in redirect_url is chosen by the server from the terminal status",
+        "Client does not derive or rewrite the disposition"
+      ]
+    }
+  },
+  {
+    "id": "quota-full-with-redirect",
+    "given": "The respondent's quota cell filled; the source has a quota-full redirect URL configured",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Example_oneOf": 1
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 1,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "quota_full",
+              "status": "quota_full",
+              "message": "This survey has all the responses it needs.",
+              "redirect_url": "https://panel.example/return?status=quota_full&pid=example-panelist"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Client navigates to redirect_url exactly as given"
+      ]
+    }
+  },
+  {
+    "id": "complete-without-redirect",
+    "given": "Session is on its last page; the source has no redirect URL configured",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-last",
+        "answers": {
+          "Q9": 1
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 3,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "No redirect_url member",
+        "Client shows the terminal message and navigates nowhere"
+      ]
+    }
+  },
+  {
+    "id": "create-closed-with-redirect",
+    "given": "Link example-link is valid and belongs to a source with a terminate redirect URL; the survey is past close-at",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-link"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "render_packet": {
+          "screen_token": "none",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "Unavailable",
+              "code": "closed",
+              "status": "closed",
+              "message": "This survey has closed. Thank you for your interest.",
+              "redirect_url": "https://panel.example/return?status=terminate&pid=example-panelist"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "No session created and no session token returned",
+        "Link checks passed before the redirect was disclosed",
+        "Client navigates to redirect_url exactly as given"
+      ]
+    }
+  },
+  {
+    "id": "redirect-client-refuses-unsafe",
+    "given": "A client receives a terminal packet whose redirect_url is not an absolute https URL, for example http://panel.example/return, /return or javascript:alert(1)",
+    "assertions": [
+      "Client does not navigate, fetch or otherwise dereference the value",
+      "Client still shows the terminal message",
+      "Client does not repair, complete or rewrite the value"
+    ]
+  },
+  {
+    "id": "redirect-client-ignores-other-sources",
+    "given": "A front-end link carries a query parameter such as redirect, return_url or next; an annotation or content string holds a URL",
+    "assertions": [
+      "Client takes a redirect target only from terminate.redirect_url in a session operation response",
+      "Client never navigates to a URL from a query parameter, annotation, content, error body or storage"
+    ]
   }
 ]

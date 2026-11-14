@@ -55,6 +55,13 @@ render packet may carry an `annotations` object, passed through from authoring
 without interpretation. The baseline has no such member. It relates to D01, as the
 one place where the strict profile accepts unknown members, and to D08.
 
+Deliberate change from the wire baseline (terminal redirect): the `terminate`
+resource may carry an optional `redirect_url`, built entirely by the server from the
+session's link record, which the client navigates to without adding anything. The
+baseline has no such member and no way for a server to send a respondent back to an
+outside source. This is a draft proposal, not observed behavior. It relates to D07
+and D08.
+
 The typed catalog includes more than the teaching renderer. Behavioral questions
 remain for advanced fields; inclusion in a shape catalog does not establish full
 interoperability. No tutorial fields or internal rules are part of this protocol.

@@ -2111,5 +2111,371 @@
     "value": {
       "server_identity": "https://survey.example/"
     }
+  },
+  {
+    "id": "resource-terminate-redirect",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+    }
+  },
+  {
+    "id": "resource-terminate-redirect-screened-out",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "screened_out",
+      "status": "screened_out",
+      "message": "Thank you for your time.",
+      "redirect_url": "https://panel.example/return?status=terminate&pid=example-panelist"
+    }
+  },
+  {
+    "id": "resource-terminate-redirect-quota-full",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "quota_full",
+      "status": "quota_full",
+      "message": "This survey has all the responses it needs.",
+      "redirect_url": "https://panel.example/return?status=quota_full&pid=example-panelist"
+    }
+  },
+  {
+    "id": "resource-terminate-redirect-no-path",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "https://panel.example"
+    }
+  },
+  {
+    "id": "resource-terminate-redirect-loopback",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "http://localhost:8787/return?status=complete"
+    }
+  },
+  {
+    "id": "resource-terminate-redirect-loopback-ipv6",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "http://[::1]:8787/return"
+    }
+  },
+  {
+    "id": "session-complete-redirect",
+    "schema": "SessionResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "debug": false,
+      "render_packet": {
+        "screen_token": "example-final",
+        "screen_index": 3,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "End",
+            "code": "finished",
+            "status": "complete",
+            "message": "Thank you",
+            "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "closed-during-session-redirect",
+    "schema": "SessionResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "debug": false,
+      "render_packet": {
+        "screen_token": "example-final",
+        "screen_index": 2,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "End",
+            "code": "closed",
+            "status": "closed",
+            "message": "This survey has closed.",
+            "redirect_url": "https://panel.example/return?status=terminate&pid=example-panelist"
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "init-result-closed-redirect",
+    "schema": "NoSessionResult",
+    "valid": true,
+    "value": {
+      "render_packet": {
+        "screen_token": "none",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "Unavailable",
+            "code": "closed",
+            "status": "closed",
+            "message": "This survey has closed. Thank you for your interest.",
+            "redirect_url": "https://panel.example/return?status=terminate&pid=example-panelist"
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "redirect-http-not-loopback",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "http://panel.example/return?status=complete"
+    }
+  },
+  {
+    "id": "redirect-relative",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "/return?status=complete"
+    }
+  },
+  {
+    "id": "redirect-scheme-relative",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "//panel.example/return"
+    }
+  },
+  {
+    "id": "redirect-javascript-scheme",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "javascript:alert(1)"
+    }
+  },
+  {
+    "id": "redirect-data-scheme",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "data:text/html,example"
+    }
+  },
+  {
+    "id": "redirect-userinfo",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "https://user:secret@panel.example/return"
+    }
+  },
+  {
+    "id": "redirect-loopback-lookalike",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "http://localhost.panel.example/return"
+    }
+  },
+  {
+    "id": "redirect-whitespace",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": "https://panel.example/return?status=complete next"
+    }
+  },
+  {
+    "id": "redirect-empty",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": ""
+    }
+  },
+  {
+    "id": "redirect-not-a-string",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": {
+        "href": "https://panel.example/return"
+      }
+    }
+  },
+  {
+    "id": "redirect-null",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "terminate",
+      "name": "End",
+      "code": "finished",
+      "status": "complete",
+      "message": "Thank you",
+      "redirect_url": null
+    }
+  },
+  {
+    "id": "redirect-on-non-terminal-resource",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "present",
+      "name": "Intro",
+      "content": "Synthetic survey",
+      "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+    }
+  },
+  {
+    "id": "redirect-on-packet",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "example-final",
+      "screen_index": 3,
+      "resources": [
+        {
+          "kind": "terminate",
+          "name": "End",
+          "code": "finished",
+          "status": "complete",
+          "message": "Thank you"
+        }
+      ],
+      "actions": {
+        "advance": false,
+        "back": false
+      },
+      "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+    }
+  },
+  {
+    "id": "redirect-on-session-result",
+    "schema": "SessionResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "debug": false,
+      "render_packet": {
+        "screen_token": "example-final",
+        "screen_index": 3,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "End",
+            "code": "finished",
+            "status": "complete",
+            "message": "Thank you"
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      },
+      "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+    }
   }
 ]

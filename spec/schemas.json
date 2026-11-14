@@ -696,6 +696,9 @@
           "type": "string",
           "minLength": 1
         },
+        "redirect_url": {
+          "$ref": "#/$defs/RedirectUrl"
+        },
         "annotations": {
           "$ref": "#/$defs/Annotations"
         }
@@ -708,6 +711,12 @@
         "message"
       ],
       "additionalProperties": false
+    },
+    "RedirectUrl": {
+      "description": "Terminal redirect target, built entirely by the server. Absolute https URL without userinfo; http only for a loopback host in explicit local development. Opaque to the client.",
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^(https://[^\\s/?#@]+|http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]{1,5})?)([/?#]\\S*)?$"
     },
     "Resource": {
       "oneOf": [
