@@ -638,7 +638,9 @@
           "enum": [
             "complete",
             "screened_out",
-            "quota_full"
+            "quota_full",
+            "closed",
+            "not_yet_open"
           ]
         },
         "message": {
@@ -806,35 +808,136 @@
         }
       ]
     },
+    "Mode": {
+      "enum": [
+        "live",
+        "draft",
+        "test"
+      ],
+      "description": "Session mode. A request on create; the effective, server-decided value in results."
+    },
     "SessionResult": {
       "type": "object",
       "properties": {
         "session_token": {
           "type": "string"
         },
+        "mode": {
+          "$ref": "#/$defs/Mode"
+        },
         "render_packet": {
-          "$ref": "#/$defs/RenderPacket"
+          "allOf": [
+            {
+              "$ref": "#/$defs/RenderPacket"
+            },
+            {
+              "properties": {
+                "resources": {
+                  "not": {
+                    "contains": {
+                      "type": "object",
+                      "required": [
+                        "status"
+                      ],
+                      "properties": {
+                        "status": {
+                          "const": "not_yet_open"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       },
       "required": [
         "session_token",
+        "mode",
         "render_packet"
       ],
       "additionalProperties": false
     },
-    "CreateRequest": {
+    "NoSessionResult": {
+      "description": "Init create outside the fielding window: HTTP 200, no session, one terminate resource.",
       "type": "object",
       "properties": {
-        "token": {
-          "type": "string",
-          "minLength": 1
-        },
-        "metadata": {
-          "type": "object"
+        "render_packet": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/RenderPacket"
+            },
+            {
+              "properties": {
+                "resources": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "status"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "terminate"
+                      },
+                      "status": {
+                        "enum": [
+                          "not_yet_open",
+                          "closed"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       },
       "required": [
-        "token"
+        "render_packet"
+      ],
+      "additionalProperties": false
+    },
+    "InitResult": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SessionResult"
+        },
+        {
+          "$ref": "#/$defs/NoSessionResult"
+        }
+      ]
+    },
+    "CreateRequest": {
+      "type": "object",
+      "properties": {
+        "survey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "$ref": "#/$defs/Mode"
+        },
+        "link": {
+          "type": "string",
+          "minLength": 1
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "debug_page": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "survey"
       ],
       "additionalProperties": false
     },

@@ -12,7 +12,7 @@ demo only, not OSP certification. Its active sessions and retry cache are in-mem
 it does not implement link expiry/revocation, preview expiry, all resources, or dwell
 execution. Those limitations are not normative requirements.
 
-Observed baseline: init/advance/back POST bodies; bearer authentication; HTTP 200
+Observed baseline (see the deliberate changes below): init/advance/back POST bodies; bearer authentication; HTTP 200
 success envelope; current-screen resources; domain error/validation envelopes;
 409 stale screen; preview expiry 410; terminal back disabled. A cached advance key
 is checked before screen staleness and can return an older response. Observed
@@ -26,6 +26,16 @@ is deferred past v1 (D06) and kept as informative Appendix A with its fixtures.
 Server discovery is not implemented by the audited Publish surface. Client discovery
 is specified separately in Open Survey Client Discovery and is not part of this
 wire baseline. No product or teaching repository was modified to create this draft.
+
+Deliberate changes from the wire baseline (session initialization): the create
+field `token` is replaced by `link`, a short random link identifier; the create field
+`metadata` is removed, because source and panelist metadata live on the server's
+link record and no respondent identity is accepted from a client; `survey` (required),
+`mode`, `locale` and `debug_page` are added to the create body; session results add
+the effective `mode`; init create may answer HTTP 200 without a session token for a
+survey or source outside its fielding window; and `terminate.status` gains `closed`
+and `not_yet_open`. Paths, bearer authentication, resume, advance and back bodies
+are unchanged. None of these is observed baseline behavior. They relate to D01 and D03.
 
 The typed catalog includes more than the teaching renderer. Behavioral questions
 remain for advanced fields; inclusion in a shape catalog does not establish full

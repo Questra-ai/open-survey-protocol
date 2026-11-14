@@ -54,7 +54,8 @@ for case in cases:
     validator = Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
     errors = list(validator.iter_errors(case['value']))
     assert (not errors) == case['valid'], (case['id'], [e.message for e in errors])
-for filename, name in [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult')]:
+examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult')]
+for filename, name in examples:
     Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
 
 expected = {'/v1/sessions/init': {'200','400','401','410'}, '/v1/sessions/advance': {'200','400','401','409','410','422'}, '/v1/sessions/back': {'200','400','401','409','410'}}
@@ -67,7 +68,17 @@ for path, statuses in expected.items():
     for response in operation['responses'].values():
         assert set(response['content']) == {'application/json'}
         assert response['headers']['Cache-Control']['schema']['const'] == 'no-store'
-    assert operation['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/SessionResult')
+    # Only init create can answer 200 without a session (fielding window).
+    result = 'InitResult' if path.endswith('/init') else 'SessionResult'
+    assert operation['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/' + result)
+# Standard parameter names: every one but engine is a create-body member, and nothing else is.
+STANDARD_PARAMETERS = ['engine', 'survey', 'mode', 'link', 'locale', 'debug_page']
+create = SCHEMA['$defs']['CreateRequest']
+assert set(create['properties']) == set(STANDARD_PARAMETERS) - {'engine'} and create['required'] == ['survey']
+assert create['additionalProperties'] is False
+spec_text = (ROOT / 'spec/osp.md').read_text()
+for name in STANDARD_PARAMETERS:
+    assert f'| `{name}` |' in spec_text, name
 assert set(API['paths']['/.well-known/osp-configuration']) == {'get'}
 # Server discovery is deferred past v1 (Appendix A); its artifacts stay marked and validated.
 assert API['paths']['/.well-known/osp-configuration']['get']['x-osp-status'] == 'deferred'
@@ -125,5 +136,5 @@ for path in ROOT.rglob('*.md'):
             anchors = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in headings]
             assert fragment in anchors, (path, link)
         links += 1
-print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; 2 standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {links} local links.')
+print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {links} local links.')
 print('Stateful transcript cases are declarative review evidence, not executed runtime conformance.')

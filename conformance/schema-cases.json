@@ -4,11 +4,35 @@
     "schema": "CreateRequest",
     "valid": true,
     "value": {
-      "token": "example-link",
-      "metadata": {
-        "source": "synthetic"
-      }
+      "survey": "example-survey",
+      "mode": "test",
+      "link": "example-link",
+      "locale": "en-GB",
+      "debug_page": "example-page"
     }
+  },
+  {
+    "id": "create-minimal",
+    "schema": "CreateRequest",
+    "valid": true,
+    "value": {
+      "survey": "example-survey"
+    }
+  },
+  {
+    "id": "init-create",
+    "schema": "InitRequest",
+    "valid": true,
+    "value": {
+      "survey": "example-survey",
+      "link": "example-link"
+    }
+  },
+  {
+    "id": "init-resume",
+    "schema": "InitRequest",
+    "valid": true,
+    "value": {}
   },
   {
     "id": "resume-and-back",
@@ -321,6 +345,7 @@
     "valid": true,
     "value": {
       "session_token": "example-session",
+      "mode": "live",
       "render_packet": {
         "screen_token": "example-screen",
         "screen_index": 0,
@@ -351,6 +376,122 @@
         ],
         "actions": {
           "advance": true,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "init-result-session",
+    "schema": "InitResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "init-result-not-yet-open",
+    "schema": "InitResult",
+    "valid": true,
+    "value": {
+      "render_packet": {
+        "screen_token": "none",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "Unavailable",
+            "code": "not_yet_open",
+            "status": "not_yet_open",
+            "message": "This survey opens on 1 December."
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "init-result-closed",
+    "schema": "NoSessionResult",
+    "valid": true,
+    "value": {
+      "render_packet": {
+        "screen_token": "none",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "Unavailable",
+            "code": "closed",
+            "status": "closed",
+            "message": "This survey has closed. Thank you for your interest."
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "closed-during-session",
+    "schema": "SessionResult",
+    "valid": true,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "render_packet": {
+        "screen_token": "example-final",
+        "screen_index": 2,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "End",
+            "code": "closed",
+            "status": "closed",
+            "message": "This survey has closed."
+          }
+        ],
+        "actions": {
+          "advance": false,
           "back": false
         }
       }
@@ -554,25 +695,92 @@
     }
   },
   {
-    "id": "missing-token",
-    "schema": "CreateRequest",
-    "valid": false,
-    "value": {}
-  },
-  {
-    "id": "empty-token",
+    "id": "missing-survey",
     "schema": "CreateRequest",
     "valid": false,
     "value": {
-      "token": ""
+      "link": "example-link"
     }
   },
   {
-    "id": "resume-metadata",
+    "id": "empty-link",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "link": ""
+    }
+  },
+  {
+    "id": "baseline-token-removed",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "token": "example-link"
+    }
+  },
+  {
+    "id": "baseline-metadata-removed",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "link": "example-link",
+      "metadata": {}
+    }
+  },
+  {
+    "id": "no-external-respondent-id",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "link": "example-link",
+      "external_respondent_id": "p-1"
+    }
+  },
+  {
+    "id": "no-source-parameter",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "source": "panel-a"
+    }
+  },
+  {
+    "id": "engine-not-in-body",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "engine": "https://survey.example"
+    }
+  },
+  {
+    "id": "unknown-mode",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "mode": "preview"
+    }
+  },
+  {
+    "id": "null-locale",
+    "schema": "CreateRequest",
+    "valid": false,
+    "value": {
+      "survey": "example-survey",
+      "locale": null
+    }
+  },
+  {
+    "id": "resume-create-fields",
     "schema": "EmptyRequest",
     "valid": false,
     "value": {
-      "metadata": {}
+      "locale": "en-GB"
     }
   },
   {
@@ -713,6 +921,137 @@
       "actions": {
         "advance": false,
         "back": true
+      }
+    }
+  },
+  {
+    "id": "session-missing-mode",
+    "schema": "SessionResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "not-yet-open-with-session",
+    "schema": "InitResult",
+    "valid": false,
+    "value": {
+      "session_token": "example-session",
+      "mode": "live",
+      "render_packet": {
+        "screen_token": "none",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "Unavailable",
+            "code": "not_yet_open",
+            "status": "not_yet_open",
+            "message": "This survey opens on 1 December."
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "no-session-complete",
+    "schema": "InitResult",
+    "valid": false,
+    "value": {
+      "render_packet": {
+        "screen_token": "none",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "terminate",
+            "name": "Unavailable",
+            "code": "not_yet_open",
+            "status": "complete",
+            "message": "This survey opens on 1 December."
+          }
+        ],
+        "actions": {
+          "advance": false,
+          "back": false
+        }
+      }
+    }
+  },
+  {
+    "id": "no-session-live-screen",
+    "schema": "InitResult",
+    "valid": false,
+    "value": {
+      "render_packet": {
+        "screen_token": "example-screen",
+        "screen_index": 0,
+        "resources": [
+          {
+            "kind": "oneOf",
+            "name": "Example_oneOf",
+            "choices": [
+              {
+                "value": 1,
+                "label": "One"
+              },
+              {
+                "value": "1",
+                "label": "Text one"
+              },
+              {
+                "value": false,
+                "label": "No"
+              }
+            ]
+          },
+          {
+            "kind": "present",
+            "name": "Intro",
+            "content": "Synthetic survey"
+          }
+        ],
+        "actions": {
+          "advance": true,
+          "back": false
+        }
       }
     }
   },

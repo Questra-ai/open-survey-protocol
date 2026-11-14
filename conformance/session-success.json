@@ -1,5 +1,6 @@
 {
   "session_token": "example-session",
+  "mode": "live",
   "render_packet": {
     "screen_token": "example-screen",
     "screen_index": 0,

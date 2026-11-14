@@ -1,5 +1,316 @@
 [
   {
+    "id": "create-live",
+    "given": "Link example-link is valid for live fielding of example-survey, inside its window",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-link",
+        "locale": "en-GB"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Session created in live mode because mode was absent",
+        "Source and panelist metadata resolved from the link record, none taken from the request",
+        "Later operations send only the session bearer"
+      ]
+    }
+  },
+  {
+    "id": "create-test",
+    "given": "Link example-test-link belongs to a test source for example-survey",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "mode": "test",
+        "link": "example-test-link"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "test",
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Result echoes the effective mode",
+        "No fielding data is produced"
+      ]
+    }
+  },
+  {
+    "id": "create-mode-not-authorized",
+    "given": "Link example-link authorizes live fielding only",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "mode": "draft",
+        "link": "example-link"
+      }
+    },
+    "expected": {
+      "status": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Invalid link"
+      },
+      "assertions": [
+        "No session created",
+        "Not downgraded to a live session",
+        "Indistinguishable from an unknown link"
+      ]
+    }
+  },
+  {
+    "id": "create-invalid-link",
+    "given": "No link record matches example-unknown",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-unknown"
+      }
+    },
+    "expected": {
+      "status": 401,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Invalid link"
+      },
+      "assertions": [
+        "No session created",
+        "Window state of the survey is not revealed"
+      ]
+    }
+  },
+  {
+    "id": "create-not-yet-open",
+    "given": "Link example-link is valid; the survey or its source opens later",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-link"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "render_packet": {
+          "screen_token": "none",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "Unavailable",
+              "code": "not_yet_open",
+              "status": "not_yet_open",
+              "message": "This survey opens on 1 December."
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "No session created and no session token returned",
+        "No link use consumed",
+        "Client renders the server-supplied message and calls no further operation",
+        "A later create may succeed"
+      ]
+    }
+  },
+  {
+    "id": "create-closed",
+    "given": "Link example-link is valid; the survey or its source is past close-at",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-link"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "render_packet": {
+          "screen_token": "none",
+          "screen_index": 0,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "Unavailable",
+              "code": "closed",
+              "status": "closed",
+              "message": "This survey has closed. Thank you for your interest."
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "No session created and no session token returned",
+        "Client renders the server-supplied message and calls no further operation"
+      ]
+    }
+  },
+  {
+    "id": "create-rejects-respondent-identity",
+    "given": "Valid link",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "survey": "example-survey",
+        "link": "example-link",
+        "external_respondent_id": "p-1"
+      }
+    },
+    "expected": {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": "Unknown request member"
+      },
+      "assertions": [
+        "No session created",
+        "Panelist identity comes only from the link record"
+      ]
+    }
+  },
+  {
     "id": "reject-both-credentials",
     "given": "Valid link and session tokens",
     "request": {
@@ -10,7 +321,8 @@
         "Authorization": "Bearer example-session"
       },
       "body": {
-        "token": "example-link"
+        "survey": "example-survey",
+        "link": "example-link"
       }
     },
     "expected": {
@@ -20,7 +332,7 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "Provide either a link token or a session bearer, not both"
+        "error": "Provide either a create body or a session bearer, not both"
       },
       "assertions": [
         "No session created or moved"
@@ -28,7 +340,7 @@
     }
   },
   {
-    "id": "reject-resume-metadata",
+    "id": "reject-resume-create-fields",
     "given": "Valid session",
     "request": {
       "method": "POST",
@@ -38,7 +350,7 @@
         "Authorization": "Bearer example-session"
       },
       "body": {
-        "metadata": {}
+        "locale": "fr-FR"
       }
     },
     "expected": {
@@ -48,10 +360,11 @@
         "Cache-Control": "no-store"
       },
       "body": {
-        "error": "metadata is only valid when creating a session"
+        "error": "Create fields are only valid when creating a session"
       },
       "assertions": [
-        "No session moved"
+        "No session moved",
+        "Session locale unchanged"
       ]
     }
   },
@@ -282,6 +595,7 @@
       },
       "body": {
         "session_token": "example-session",
+        "mode": "live",
         "render_packet": {
           "screen_token": "example-screen",
           "screen_index": 0,
@@ -323,6 +637,51 @@
     }
   },
   {
+    "id": "resume-after-close",
+    "given": "Session was in progress when the window closed; server policy ends such sessions",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 2,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "closed",
+              "status": "closed",
+              "message": "This survey has closed."
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Session is terminal with status closed",
+        "Session token still returned because a session exists"
+      ]
+    }
+  },
+  {
     "id": "retained-retry",
     "given": "Key example-step retains the session-success response; request exactly matches original; live session is now later",
     "request": {
@@ -348,6 +707,7 @@
       },
       "body": {
         "session_token": "example-session",
+        "mode": "live",
         "render_packet": {
           "screen_token": "example-screen",
           "screen_index": 0,

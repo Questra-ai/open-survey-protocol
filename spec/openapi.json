@@ -17,7 +17,7 @@
       "post": {
         "operationId": "init",
         "summary": "Create or resume",
-        "description": "See osp.md for state, credential and retry rules. Create requires token without bearer; resume requires bearer with {}. Both credentials or resume metadata yield 400.",
+        "description": "See osp.md for state, credential and retry rules. Create sends the standard parameters (survey required) without a bearer; resume sends a bearer with {}. A create body with a bearer yields 400. The engine parameter addresses this operation and is never sent in the body.",
         "security": [
           {},
           {
@@ -36,11 +36,11 @@
         },
         "responses": {
           "200": {
-            "description": "Current, next, previous, or terminal screen",
+            "description": "Current screen of a created or resumed session; or, for a create outside the fielding window, a terminal packet without a session token",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "schemas.json#/$defs/SessionResult"
+                  "$ref": "schemas.json#/$defs/InitResult"
                 }
               }
             },
@@ -76,7 +76,7 @@
             }
           },
           "401": {
-            "description": "Missing or invalid credentials",
+            "description": "Missing or invalid credentials; invalid link; link not authorizing the requested survey or mode",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,7 +415,7 @@
       "SessionBearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Opaque session credential; init creation instead uses body token."
+        "description": "Opaque per-session credential; init creation instead uses the body link identifier."
       }
     }
   }

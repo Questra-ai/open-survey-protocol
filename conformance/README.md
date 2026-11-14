@@ -13,13 +13,14 @@ python3 -m venv .venv
 ```
 
 All validator dependencies are version-pinned. The check validates OpenAPI 3.1,
-JSON Schema 2020-12, every local `$ref`, positive/negative schema cases, two standalone
-examples, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
+JSON Schema 2020-12, every local `$ref`, positive/negative schema cases, the standalone
+examples, the standard parameter names, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
 and local Markdown links. It performs no network calls after dependency installation.
 External links are not periodically checked. Standard schema tools cannot validate
 membership, per-screen answer requirements, atomic transitions or crash recovery.
 
 - [Session response example](session-success.json)
+- [Not-yet-open create example](session-not-yet-open.json)
 - [Server discovery example](discovery.json) (deferred past v1)
 - [Positive and negative shape cases](schema-cases.json)
 - [Server discovery policy cases](discovery-policy-cases.json) (deferred past v1)

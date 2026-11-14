@@ -1,0 +1,19 @@
+{
+  "render_packet": {
+    "screen_token": "none",
+    "screen_index": 0,
+    "resources": [
+      {
+        "kind": "terminate",
+        "name": "Unavailable",
+        "code": "not_yet_open",
+        "status": "not_yet_open",
+        "message": "This survey opens on 1 December."
+      }
+    ],
+    "actions": {
+      "advance": false,
+      "back": false
+    }
+  }
+}

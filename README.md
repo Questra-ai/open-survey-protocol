@@ -18,7 +18,8 @@ and [JSON Schema definitions](spec/schemas.json). See [draft issues](spec/issues
 for decisions still needed. [Conformance fixtures](conformance/README.md) are
 synthetic examples and document checks, not a runtime or certification suite.
 
-The three session operations retain the audited Publish wire names. Server discovery
+The three session operations retain the audited Publish paths; deliberate changes
+to their bodies are listed in [provenance](spec/provenance.md). Server discovery
 is deferred past v1; the earlier additive proposal is kept as an informative appendix
 and was never a feature claimed to exist in Publish. This repository
 contains no server, client, SDK, database, compiler, or private implementation code.

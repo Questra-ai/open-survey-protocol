@@ -35,8 +35,9 @@ Two kinds of discovery exist. Only client discovery is in scope for v1:
 | Server discovery | A session service, at `/.well-known/osp-configuration` | Deferred past v1. The earlier additive proposal is kept as informative [Appendix A](#appendix-a-server-discovery-deferred-past-v1); D06 is deferred with it. |
 
 A v1 server need not serve, and a v1 client MUST NOT require, a server discovery
-document. A client learns its session service from explicit configuration, never
-from server-published metadata.
+document. A client learns its session service from the `engine` parameter of the
+link that started it or from explicit configuration (see
+[Session initialization](#session-initialization)), never from server-published metadata.
 
 [Open Survey Language](https://github.com/Questra-ai/open-survey-language) (OSL) is
 an optional authoring language and tooling ecosystem. OSP conformance requires
@@ -46,7 +47,9 @@ neither OSL nor its tools.
 
 Requests with bodies use `Content-Type: application/json`; clients SHOULD request
 `Accept: application/json`. Session successes are always HTTP 200 with
-`{"session_token":"…","render_packet":{"screen_token":"…","screen_index":0,"resources":[],"actions":{"advance":true,"back":false}}}`.
+`{"session_token":"…","mode":"live","render_packet":{"screen_token":"…","screen_index":0,"resources":[],"actions":{"advance":true,"back":false}}}`.
+A create outside the fielding window is also HTTP 200 but carries no session token
+(see [Session initialization](#session-initialization)).
 Resource arrays may contain multiple resources. Tokens in this document are synthetic.
 Session JSON responses MUST include `Cache-Control: no-store` (draft security proposal).
 Proxies can fail outside these JSON envelopes; clients MUST NOT treat non-JSON or
@@ -54,16 +57,104 @@ non-200 responses as successful navigation. Exact transport-error behavior is D0
 
 | Operation | Credentials | JSON body | Meaning |
 | --- | --- | --- | --- |
-| POST `/v1/sessions/init` | No session bearer | `{"token":"example-link","metadata":{}}` | Create; metadata is optional. |
+| POST `/v1/sessions/init` | No session bearer | `{"survey":"example-survey","mode":"live","link":"example-link","locale":"en-GB"}` | Create; only `survey` is required. |
 | POST `/v1/sessions/init` | `Authorization: Bearer <session_token>` | `{}` | Resume current session without moving it. |
 | POST `/v1/sessions/advance` | Session bearer | `{"screen_token":"example-screen","answers":{"Q1":1},"idempotency_key":"example-step"}` | Validate and advance; key is optional. |
 | POST `/v1/sessions/back` | Session bearer | `{}` | Previous visible screen, when allowed. |
 
-Init MUST reject simultaneous link and bearer credentials with 400. Metadata on
-resume MUST be rejected with 400. Missing/invalid credentials are 401. The back
+Init MUST reject a create body sent with a session bearer with 400: the two are
+alternative credentials. Create fields on resume MUST therefore be rejected with 400.
+Missing/invalid credentials are 401. The back
 body is explicitly `{}` for interoperable clients; the audited server also accepts
 an absent body, which is not required client behavior in this draft. No retry header,
 replay header, internal revision, session ID, or tutorial field is added.
+
+## Session initialization
+
+One handshake serves fielding, authoring preview, mock surveys and test links. A front
+end starts from a link whose query string carries the standard parameters below and
+forwards them, unchanged, to session initialization. **These names are normative.**
+A client MUST accept each parameter under exactly this name. The only permitted
+variation is an alias declared in the client's Open Survey Client Discovery root
+document, which the client maps back to the standard name before initialization. A
+client MUST NOT rename, merge, derive or reinterpret a standard parameter, and
+MUST NOT define another parameter that carries the same meaning.
+
+| Name | In create body | Meaning |
+| --- | --- | --- |
+| `engine` | Never | Absolute base URL of the session service. It only addresses the operations: init is `POST {engine}/v1/sessions/init`. |
+| `survey` | Required | Survey identifier, opaque to the client. |
+| `mode` | Optional | `live`, `draft` or `test`. Absent means `live`. |
+| `link` | Optional | Short random link identifier. The server's link record resolves the source and any panelist metadata. |
+| `locale` | Optional | Requested locale, opaque to the client. |
+| `debug_page` | Optional | Target page identifier. Reserved for debug sessions; a server MUST ignore it for any other session. |
+
+The create body is `CreateRequest`:
+`{"survey":"example-survey","mode":"test","link":"example-link","locale":"en-GB","debug_page":"example-page"}`.
+A client MUST copy each value exactly as received after query-string decoding, with no
+trimming, case change or normalization, and MUST omit a parameter that the link did
+not carry rather than send an empty string or null. Parameters other than the
+standard names are local to the client and MUST NOT be added to the body; the strict
+schema rejects unknown members and a server MUST reject them with 400.
+
+`engine` MUST be an absolute HTTPS URL without userinfo, query or fragment; the only
+exception is explicit local-development use of a loopback host. The client appends
+the operation paths to it without doubling a trailing slash and sends every operation
+of the session to that same service. A client MUST NOT send a link identifier or
+session token to any other origin. Because anyone can craft a link, a client MAY
+restrict the engines it will contact, and it MUST treat everything an engine returns
+as untrusted content ([Content and privacy](#content-and-privacy)).
+
+**No respondent identity on the wire.** Panelist identity never travels in a query
+string or in the create body. There is deliberately no source, respondent,
+external-respondent-ID, cohort, segment or free-form metadata parameter, and a server
+MUST NOT accept such values from a client. The link identifier names a link record
+held by the server; that record, written by whoever minted the link, resolves the
+source and any panelist metadata such as panelist ID, cohort, segment and session
+limit. A link identifier is a credential until the session exists: clients MUST NOT
+log it, send it to analytics, or forward it anywhere but session initialization.
+
+**Mode.** `live` fields the survey and records fielding data. `draft` previews the
+working revision for authoring. `test` exercises the survey without producing fielding
+data. The parameter is a request, not an entitlement: the server alone decides, from
+the link record and its own policy, whether this caller may open this survey in the
+requested mode. If not, the server MUST refuse exactly as for an invalid link (401)
+and MUST NOT silently open a session in a different mode. Every session result echoes
+the effective `mode`; a client MUST take the mode from the result, never from its own
+parameters. Whether a session can be created without a link at all is server policy.
+
+**Session token.** A successful create returns a `session_token`. From then on that
+per-session token carries all respondent state: resume, advance and back send only
+the bearer, and a client MUST NOT resend `survey`, `mode`, `link` or `locale`. The
+survey, revision, mode, link record and locale are bound when the session is created
+and cannot be changed afterwards; changing any of them requires a new session. A
+client that still holds a session token SHOULD resume instead of creating again. How
+many sessions a link may create is link-record policy; a create refused by that
+policy is an invalid link (401). Token lifetime, rotation and recovery remain D03.
+
+**Locale.** The client passes `locale` through without parsing, validating, matching
+or mapping it. The server resolves it, including any fallback, by its own policy; an
+unknown or unsupported locale is not an error.
+
+**Fielding window.** A survey or a source may have an open-from and a close-at time.
+A create that is otherwise valid but falls outside that window is not a client
+error. The server MUST answer HTTP 200 with a `NoSessionResult`: a `render_packet`
+and no `session_token`, for example
+`{"render_packet":{"screen_token":"none","screen_index":0,"resources":[{"kind":"terminate","name":"Unavailable","code":"not_yet_open","status":"not_yet_open","message":"This survey opens on 1 December."}],"actions":{"advance":false,"back":false}}}`.
+The packet holds exactly one `terminate` resource whose status is `not_yet_open` or
+`closed`, with a server-supplied `message`, so a client with no copy of its own can
+still tell the respondent what happened. No session is created and no link use is
+consumed. The packet's `screen_token` is a placeholder that no operation accepts and
+its `screen_index` is 0. The client renders it like any terminal packet, MUST NOT
+call advance, back or resume for it, and MAY create again later. A server MUST apply
+the link and mode checks first, so that this result never reveals the state of a
+survey to a caller without a valid link. Whether the window applies to `draft` and
+`test` sessions is server policy.
+
+If the window closes while a session is in progress, the server either lets the
+session finish or ends it, by policy. A session ended this way becomes terminal with
+status `closed`, and its results carry the session token as usual. `not_yet_open`
+never appears in a result that has a session token.
 
 ## Tokens, packets and navigation
 
@@ -78,7 +169,7 @@ Resource `name` values MUST be unique within a packet and key the `answers` obje
 Array order is meaningful presentation order. Clients MUST honor `actions.advance`
 and `actions.back`; server authorization remains authoritative even if a client
 ignores them. Terminal packets use a `terminate` resource with status `complete`,
-`screened_out`, or `quota_full`; both actions MUST be false. Back from terminal
+`screened_out`, `quota_full`, `closed` or `not_yet_open`; both actions MUST be false. Back from terminal
 state is rejected with 400. No terminal state may be reopened through this surface.
 A disabled back policy or first screen yields 409; a conflicting state update may
 also yield 409. Back never submits local draft answers or returns a saved-answer
@@ -93,7 +184,8 @@ Clients SHOULD serialize navigation; back has no caller screen precondition and
 cannot guarantee protection from sequential cross-client movement (D04).
 
 Session expiry and link revocation are server policy. Unknown/invalid bearers and
-invalid/expired/revoked create links yield 401 in the baseline. An expired preview
+invalid/expired/revoked create links yield 401 in the baseline, as does a link that
+does not authorize the requested survey or mode. An expired preview
 session yields 410. Generalized expiry, retention and restart recovery remain D03;
 no durable-session guarantee follows from this draft.
 
@@ -115,7 +207,7 @@ constraints and routing rules need not be disclosed in a packet.
 | `present` | content | none |
 | `image`, `video`, `audio`, `file` | source; optional mimeType, alt | none |
 | `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
-| `terminate` | code, status; optional message | none |
+| `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`); optional message | none |
 
 Input resources may include `prompt` and `instructions`. Choices contain `value`
 and `label`, optionally `locked`, `exclusive`, `otherSpecify`. These annotations
@@ -150,8 +242,8 @@ Field paths beyond top-level resource names and stable error codes remain D07.
 
 | Status | Session meaning |
 | --- | --- |
-| 400 | Invalid request/state, ambiguous init credentials, resume metadata, terminal navigation |
-| 401 | Missing, malformed, invalid or unknown credentials; invalid create link |
+| 400 | Invalid request/state, unknown body member, create body with a bearer, terminal navigation |
+| 401 | Missing, malformed, invalid or unknown credentials; invalid create link; link not authorizing the requested survey or mode |
 | 409 | Stale/concurrent transition; unavailable back |
 | 410 | Expired preview session; broader lifecycle policy pending |
 | 422 | Rejected answers with validation entries (advance) |
