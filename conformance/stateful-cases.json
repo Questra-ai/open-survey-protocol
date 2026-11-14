@@ -655,8 +655,8 @@
     }
   },
   {
-    "id": "create-rejects-respondent-identity",
-    "given": "Valid link",
+    "id": "create-ignores-respondent-identity",
+    "given": "Link example-link is valid for live fielding of example-survey, inside its window",
     "request": {
       "method": "POST",
       "path": "/v1/sessions/init",
@@ -666,24 +666,70 @@
       "body": {
         "survey": "example-survey",
         "link": "example-link",
+        "locale": "en-GB",
         "external_respondent_id": "p-1"
       }
     },
     "expected": {
-      "status": 400,
+      "status": 200,
       "headers": {
         "Content-Type": "application/json",
         "Cache-Control": "no-store"
       },
       "body": {
-        "code": "invalid_request",
-        "message": "The request could not be understood."
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-screen",
+          "screen_index": 0,
+          "page_id": "example-page",
+          "locale": "en-GB",
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": false,
+            "advance_label": "Next"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
+          }
+        }
       },
       "assertions": [
-        "No session created",
+        "Same response as create-live: the unrecognised member is ignored, not rejected",
+        "The value is not stored, echoed or used",
         "Panelist identity comes only from the link record"
       ]
-    }
+    },
+    "unrecognised_members": [
+      "external_respondent_id"
+    ]
   },
   {
     "id": "reject-both-credentials",

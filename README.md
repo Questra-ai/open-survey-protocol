@@ -1,6 +1,6 @@
 # Open Survey Protocol (OSP)
 
-**Private incubation · initial editor's draft · not a stable v1 standard.**
+**Private incubation · protocol version 0 · initial editor's draft · not a stable standard.**
 
 OSP proposes a language-independent HTTP session contract: a server owns survey
 execution and sends only the current screen's resources to a respondent client.
@@ -28,6 +28,9 @@ contains no server, client, SDK, database, compiler, or private implementation c
 The root `package.json` is a packaging convenience only: it lets a consumer install
 the JSON artifacts (`spec/*.json`, `conformance/*.json`) as a git dependency pinned
 to a commit. Nothing is published to any registry and no license is granted by it.
+
+A protocol version is the major version only: this draft is version `0`, the
+pre-release major, which may still break. See [Versioning](spec/osp.md#versioning).
 
 `main` contains accepted changes to the next editor's draft. Proposals are pull
 requests, with rationale and compatibility/security analysis. Future releases can

@@ -1,6 +1,8 @@
-# Open Survey Protocol — editor's draft
+# Open Survey Protocol — version 0, editor's draft
 
-Status: private incubation, 2026-10-03. No stable v1 or external adoption claim.
+Status: private incubation; editor's draft, revision 2026-11-14. No stable release or
+external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
+a status, not part of the version (see [Versioning](#versioning)).
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
 for this draft; they do not claim every existing implementation complies. Explicit
 [D01–D09 issues](issues.md) remain blockers to a complete standard; D06 (server
@@ -20,12 +22,61 @@ language, execution algorithm, UI, storage engine, or analytics pipeline.
 
 ## Versions and companion specifications
 
-This draft's protocol version identifier is `0.1-draft`. It names this editor's draft,
-not a stable release, and is not a negotiation header; implementations MUST also state
-the exact draft commit they target (D01). A client that declares the protocol versions
-it speaks, for example in the `protocol_versions` field of its Open Survey Client
-Discovery root document, MUST list `0.1-draft` for this draft. The `/v1` route spelling
-preserves the baseline paths and does not establish stable v1 status.
+### Versioning
+
+The protocol version is a single non-negative integer, the **major version**. This
+document specifies protocol version `0`, the pre-release major. There is no minor
+version, patch version or draft suffix: wherever a party writes or states an OSP
+version it writes the bare integer, as a JSON number where the value is JSON (`0`),
+never `"0"`, `0.1`, `v0` or `0.1-draft`. No header, request member or response member
+carries a version, and none is negotiated per request. A client that declares the
+protocol versions it speaks, for example in the `protocol_versions` field of its Open
+Survey Client Discovery root document, lists `0` for this protocol.
+
+The `/v1` prefix of the session paths is a fixed route prefix kept from the wire
+baseline. It is not the protocol version and does not change with it. Where this
+document says "v1" it means protocol version 1, the first stable release this draft
+works towards.
+
+**Version 0 may still break.** It is an editor's draft: until version `1`, a revision
+of this document MAY change or remove something an earlier revision defined, without
+a new version number. The stability rule applies from version `1` onward: within a
+major version every change is additive and optional, and only a breaking change
+(one that makes a conforming message invalid or changes the meaning of an existing
+member) increments the major version.
+
+Parties follow the tolerant-reader rules in version 0 as well, because that is how
+they will behave from version 1 on:
+
+- A receiver (a server reading a request, a client reading a response, any tool
+  reading either) MUST accept every message of a major version it supports,
+  whichever optional features the message uses and whichever revision of this
+  document its sender was written against, earlier or later.
+- A receiver MUST ignore object members it does not recognise, and MUST treat an
+  absent optional member as absent. It MUST NOT reject a message because it carries
+  a member or uses an optional feature that was added later within the same major
+  version; it MAY log or warn. A member the receiver does recognise but that is not
+  permitted where it appears (create fields sent with a session bearer, for example)
+  is still an error.
+- A sender MUST NOT rely on the receiver understanding an optional feature: the
+  exchange MUST still be correct when the receiver ignores it. A sender MUST send
+  only members this specification defines for its major version, apart from the
+  open contents of `annotations` and `x_`-prefixed registry codes.
+- Open sets stay open: an unknown error or validation code, an unknown annotation
+  and an unknown resource kind each have a defined fallback
+  ([Errors and retry safety](#errors-and-retry-safety), [Annotations](#annotations),
+  [Typed resources and answers](#typed-resources-and-answers)). A server MUST NOT
+  assume that a client can render a resource kind added after the client was written.
+- A party that does not support a stated major version treats it as unsupported and
+  MUST NOT guess at its meaning.
+
+[schemas.json](schemas.json) is the strict **sender profile** of this revision: it
+lists exactly the members a sender may emit today, so it rejects unknown members to
+catch mistakes in what is produced. It is not a licence for a receiver to reject
+them. [Revision history](#revision-history-informative) lists what was added within
+version 0, for readers; nothing machine-checked depends on a revision. Experimental
+implementations SHOULD state, in their documentation, the commit of this repository
+they were written against (D01).
 
 Two kinds of discovery exist. Only client discovery is in scope for v1:
 
@@ -96,8 +147,9 @@ The create body is `CreateRequest`:
 A client MUST copy each value exactly as received after query-string decoding, with no
 trimming, case change or normalization, and MUST omit a parameter that the link did
 not carry rather than send an empty string or null. Parameters other than the
-standard names are local to the client and MUST NOT be added to the body; the strict
-schema rejects unknown members and a server MUST reject them with 400.
+standard names are local to the client and MUST NOT be added to the body. A server
+MUST ignore a body member it does not recognise ([Versioning](#versioning)); it MUST
+NOT act on it, store it or echo it.
 
 `engine` MUST be an absolute HTTPS URL without userinfo, query or fragment; the only
 exception is explicit local-development use of a loopback host. The client appends
@@ -110,7 +162,8 @@ as untrusted content ([Content and privacy](#content-and-privacy)).
 **No respondent identity on the wire.** Panelist identity never travels in a query
 string or in the create body. There is deliberately no source, respondent,
 external-respondent-ID, cohort, segment or free-form metadata parameter, and a server
-MUST NOT accept such values from a client. The link identifier names a link record
+MUST NOT use such a value if a client sends one: like any member it does not
+recognise, it is ignored, never stored and never echoed. The link identifier names a link record
 held by the server; that record, written by whoever minted the link, resolves the
 source and any panelist metadata such as panelist ID, cohort, segment and session
 limit. A link identifier is a credential until the session exists: clients MUST NOT
@@ -396,8 +449,8 @@ The answer-schema catalog deliberately does not encode every dependent constrain
 Unknown resource kinds or unsupported semantic features MUST cause a clear client
 unsupported-capability outcome before submission; clients MUST NOT silently hide
 questions, drop offered choices, or submit fabricated answers. There is no required
-client support for every catalog entry yet (D01). Strict draft schema fixtures reject
-unknown object fields, except inside `annotations`; other extension tolerance remains D01. Optional packet
+client support for every catalog entry yet (D01). The strict sender profile rejects
+unknown object fields, except inside `annotations`; receivers ignore them ([Versioning](#versioning)). Optional packet
 `min_dwell_seconds` and `screen_shown_at` describe a server-enforced hold; a positive
 hold requires the timestamp. Timer presentation does not replace server enforcement.
 Entry tracing, other-specify behavior and rich content need further profiles (D05/D08).
@@ -430,8 +483,8 @@ codes, and face the same server validation. A client MUST NOT send annotations b
 and MUST NOT show annotation keys or values to a respondent as text; they are not
 [human-readable strings](#human-readable-strings) and are never localized.
 
-**Open contents in a strict profile.** The fixtures reject unknown object members
-everywhere else. `annotations` is the deliberate exception: any key and any JSON
+**Open contents in a strict profile.** The sender profile and its fixtures reject
+unknown object members everywhere else ([Versioning](#versioning)). `annotations` is the deliberate exception: any key and any JSON
 value is valid inside it. Only the member itself is constrained, to be an object.
 
 Annotations reach every respondent's client. Because the server does not interpret
@@ -459,7 +512,7 @@ remain D07.
 
 | Status | Session meaning |
 | --- | --- |
-| 400 | Invalid request/state, unknown body member, create body with a bearer, terminal navigation, unknown `debug_page` in a debug session |
+| 400 | Invalid request/state, create body with a bearer, terminal navigation, unknown `debug_page` in a debug session |
 | 401 | Missing, malformed, invalid or unknown credentials; invalid create link; link not authorizing the requested survey or mode |
 | 409 | Stale/concurrent transition; unavailable back |
 | 410 | Expired preview session; broader lifecycle policy pending |
@@ -469,7 +522,7 @@ Initial error code registry. Each code belongs to one status:
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `invalid_request` | 400 | Malformed JSON, unknown member, wrong type, or create fields on resume |
+| `invalid_request` | 400 | Malformed JSON, wrong type, a missing required member, or create fields on resume. Never an unrecognised member alone. |
 | `ambiguous_credentials` | 400 | Create body sent together with a session bearer |
 | `session_not_in_progress` | 400 | Navigation on a terminal session |
 | `unknown_page` | 400 | `debug_page` names no page, in a debug session |
@@ -488,7 +541,7 @@ Validation entry codes: `required` (no answer where one is needed), `invalid_cho
 `constraint_failed` (any other declared constraint, such as a sum) and `unknown_field`
 (an answer keyed by a name that is not on the screen).
 
-The registry is extensible. Later drafts may add codes, and an implementation MAY
+The registry is extensible. Later revisions may add codes, and an implementation MAY
 add its own under the prefix `x_`. Codes are lowercase `snake_case`. A client MUST
 NOT fail on a code it does not know: it treats an unknown error code as the generic
 meaning of its HTTP status, an unknown entry code as a generic rejected answer, and
@@ -523,6 +576,17 @@ client follows on the respondent's behalf. Because the server puts the destinati
 own respondent identifier in it, servers SHOULD keep it out of logs and analytics,
 and it is covered by `Cache-Control: no-store` like the rest of the response.
 
+## Revision history (informative)
+
+For readers only. Nothing on the wire states a revision and no implementation may
+check one; every entry below is part of protocol version 0.
+
+| Revision | Added or changed within version 0 |
+| --- | --- |
+| 2026-10 | Session operations, render packets, resources and answers, error envelope (wire baseline). |
+| 2026-11 | Standard session-initialization parameters; fielding window; debug mode and stable page identifiers; error and validation code registry; server-supplied human-readable strings; `annotations` pass-through; terminal `redirect_url`. |
+| 2026-11-14 | Major-only versioning: the version is `0` (was the draft identifier `0.1-draft`); receivers ignore unrecognised members instead of rejecting them. |
+
 ## References and evidence
 
 Schemas use [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core).
@@ -542,18 +606,19 @@ is a different mechanism with its own
 
 `GET /.well-known/osp-configuration` returns HTTP 200 JSON conforming to
 `Discovery`. It advertises canonical `server_identity` and a `versions` array.
-Each entry supplies an `osp_version`, absolute `endpoints` for `init`, `advance`,
+Each entry supplies an `osp_version` (the major version, a non-negative integer such as `0`), absolute `endpoints` for `init`, `advance`,
 `back`, `resource_types` and optional extension identifiers (`extensions`, URI strings).
-Version identifiers MUST be unique. Server discovery is optional for the baseline
+Versions MUST be unique. Server discovery is optional for the baseline
 session surface; an absent endpoint means use explicitly configured endpoints, not automatic
 inference or credential probing. Advertising capability is not verified conformance,
 security certification, compatibility with a client, or permission to send credentials.
 
 The well-known name is **provisional and not IANA-registered by this project**.
-There is no claim it is a universally reserved path. The `0.1-draft` example version
-is an editor's-draft identifier, not a stable protocol version or negotiation header.
-No automatic “highest version” choice is defined; clients select an explicitly
-supported version. The `/v1` route spelling does not establish stable v1 status.
+There is no claim it is a universally reserved path. `osp_version` follows
+[Versioning](#versioning): a major version only, never a negotiation header.
+No automatic “highest version” choice is defined; clients select a major version
+they support. The `/v1` route prefix is fixed and independent of the protocol version;
+it does not claim a stable release.
 
 Clients MUST start from a server identity obtained through trusted configuration
 or an explicit user decision. For this draft, identities are canonical origin URLs

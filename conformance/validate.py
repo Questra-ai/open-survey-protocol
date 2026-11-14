@@ -54,6 +54,37 @@ for case in cases:
     validator = Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
     errors = list(validator.iter_errors(case['value']))
     assert (not errors) == case['valid'], (case['id'], [e.message for e in errors])
+# Versioning: a receiver ignores members it does not recognise. schemas.json is the
+# strict sender profile; the receiver profile is the same schema without the
+# closed-object rule. Each case is a message a later revision of the same major
+# version might send: the sender profile must refuse it, a receiver must accept it.
+def receiver_profile(node):
+    if isinstance(node, dict):
+        return {k: receiver_profile(v) for k, v in node.items() if not (k == 'additionalProperties' and v is False)}
+    if isinstance(node, list):
+        return [receiver_profile(v) for v in node]
+    return node
+RECEIVER = receiver_profile(SCHEMA)
+forward = read(ROOT / 'conformance/forward-compatibility-cases.json')
+assert len({c['id'] for c in forward}) == len(forward)
+for case in forward:
+    assert case['receiver'] in {'server', 'client'}, case['id']
+    strict = Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
+    assert list(strict.iter_errors(case['value'])), (case['id'], 'carries no unrecognised member')
+    tolerant = Draft202012Validator({**RECEIVER, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
+    errors = list(tolerant.iter_errors(case['value']))
+    assert not errors, (case['id'], [e.message for e in errors])
+# The version is the major version only: a JSON integer, never a string or a fraction.
+version = SCHEMA['$defs']['Discovery']['properties']['versions']['items']['properties']['osp_version']
+assert version['type'] == 'integer' and version['minimum'] == 0
+assert API['info']['version'] == '0'
+for required_case in ['discovery-version-string', 'discovery-version-fractional', 'discovery-version-draft-identifier', 'discovery-version-negative']:
+    assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
+by_case = {c['id']: c for c in read(ROOT / 'conformance/stateful-cases.json')}
+assert by_case['create-ignores-respondent-identity']['expected']['body'] == by_case['create-live']['expected']['body']
+for artifact in ['spec/schemas.json', 'spec/openapi.json', 'conformance/discovery.json', 'conformance/discovery-policy-cases.json', 'conformance/schema-cases.json', 'conformance/stateful-cases.json']:
+    text = (ROOT / artifact).read_text()
+    assert '0.1-draft' not in text.replace('"osp_version": "0.1-draft"', ''), artifact
 examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult'), ('session-complete-redirect.json', 'SessionResult')]
 for filename, name in examples:
     Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
@@ -98,7 +129,11 @@ for case in transcripts:
     assert expected_response['headers']['Cache-Control'] == 'no-store'
     if expected_response['status'] == 200:
         request_schema = operation['requestBody']['content']['application/json']['schema']['$ref'].split('/')[-1]
-        Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + request_schema}).validate(request['body'])
+        # A receiver ignores members it does not recognise; what is left must be a valid request.
+        ignored = case.get('unrecognised_members', [])
+        assert all(member in request['body'] for member in ignored), case['id']
+        recognised = {k: v for k, v in request['body'].items() if k not in ignored}
+        Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + request_schema}).validate(recognised)
         # Debug jumps: honoured only in a debug session, where the packet is the requested page.
         body, target = expected_response['body'], request['body'].get('debug_page')
         if target and 'session_token' in body:
@@ -244,5 +279,5 @@ for path in ROOT.rglob('*.md'):
             anchors = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in headings]
             assert fragment in anchors, (path, link)
         links += 1
-print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {links} local links.')
+print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {links} local links.')
 print('Stateful transcript cases are declarative review evidence, not executed runtime conformance.')

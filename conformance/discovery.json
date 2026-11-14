@@ -2,7 +2,7 @@
   "server_identity": "https://survey.example/",
   "versions": [
     {
-      "osp_version": "0.1-draft",
+      "osp_version": 0,
       "endpoints": {
         "init": "https://survey.example/v1/sessions/init",
         "advance": "https://survey.example/v1/sessions/advance",

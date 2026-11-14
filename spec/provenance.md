@@ -27,6 +27,13 @@ Server discovery is not implemented by the audited Publish surface. Client disco
 is specified separately in Open Survey Client Discovery and is not part of this
 wire baseline. No product or teaching repository was modified to create this draft.
 
+Deliberate change from the wire baseline (versioning, 2026-11-14): the protocol
+version is the major version only, `0` for this draft, replacing the draft identifier
+`0.1-draft`; no message carries it. A receiver ignores members it does not recognise,
+where the baseline and earlier revisions of this draft rejected an unknown request
+member with 400. `schemas.json` remains strict as the sender profile. The `/v1` paths
+are unchanged. This is a draft proposal, not observed behavior; it decides D01 in part.
+
 Deliberate changes from the wire baseline (session initialization): the create
 field `token` is replaced by `link`, a short random link identifier; the create field
 `metadata` is removed, because source and panelist metadata live on the server's

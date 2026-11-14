@@ -13,7 +13,9 @@ python3 -m venv .venv
 ```
 
 All validator dependencies are version-pinned. The check validates OpenAPI 3.1,
-JSON Schema 2020-12, every local `$ref`, positive/negative schema cases, the standalone
+JSON Schema 2020-12, every local `$ref`, positive/negative schema cases, that the version is the
+major version only (an integer, never the old draft identifier), that messages carrying unrecognised members are refused by the strict
+sender profile and accepted by the receiver profile (the same schemas without closed objects; see [Versioning](../spec/osp.md#versioning)), the standalone
 examples, the standard parameter names, the error code registry, that no fixture needs
 client-supplied copy (action labels, terminal text, error code and message), that the
 annotated example still renders canonically with its annotations removed, that every `redirect_url` sits on a terminal
@@ -28,6 +30,7 @@ membership, per-screen answer requirements, atomic transitions or crash recovery
 - [Completed session with a terminal redirect](session-complete-redirect.json)
 - [Server discovery example](discovery.json) (deferred past v1)
 - [Positive and negative shape cases](schema-cases.json)
+- [Forward-compatibility cases](forward-compatibility-cases.json): messages with members a later revision might add
 - [Server discovery policy cases](discovery-policy-cases.json) (deferred past v1)
 - [Stateful scenarios](stateful-cases.json)
 

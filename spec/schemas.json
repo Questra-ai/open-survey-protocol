@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OSP private editor draft: wire shapes",
+  "title": "OSP version 0 (private editor draft): wire shapes, strict sender profile",
   "$defs": {
     "Code": {
       "type": [
@@ -1461,8 +1461,9 @@
             "type": "object",
             "properties": {
               "osp_version": {
-                "type": "string",
-                "minLength": 1
+                "type": "integer",
+                "minimum": 0,
+                "description": "Protocol major version only (osp.md, Versioning). A JSON integer: no minor, patch or draft suffix."
               },
               "endpoints": {
                 "type": "object",

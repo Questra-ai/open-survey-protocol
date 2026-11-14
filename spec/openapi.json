@@ -2,8 +2,8 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Open Survey Protocol",
-    "version": "0.1-draft",
-    "description": "Private initial editor draft; unresolved issues preclude stable conformance claims. No license selected."
+    "version": "0",
+    "description": "Protocol version 0, the pre-release major (osp.md, Versioning): major version only; OpenAPI requires this member to be a string. The /v1 path prefix is a fixed route prefix, not the protocol version. Private initial editor draft; unresolved issues preclude stable conformance claims. No license selected."
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "servers": [

@@ -7,7 +7,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -44,7 +44,7 @@
       "server_identity": "https://attacker.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -81,7 +81,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://attacker.example/advance",
@@ -118,7 +118,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example@attacker.example/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -155,7 +155,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/init?token=bad",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -192,7 +192,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/init#x",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -229,7 +229,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -266,7 +266,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -304,7 +304,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -341,7 +341,7 @@
       "server_identity": "https://survey.example/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -367,7 +367,7 @@
           "extensions": []
         },
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "https://survey.example/v1/sessions/init",
             "advance": "https://survey.example/v1/sessions/advance",
@@ -404,7 +404,7 @@
       "server_identity": "http://127.0.0.1:4317/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "http://127.0.0.1:4317/v1/sessions/init",
             "advance": "http://127.0.0.1:4317/v1/sessions/advance",
@@ -442,7 +442,7 @@
       "server_identity": "http://127.0.0.1:4317/",
       "versions": [
         {
-          "osp_version": "0.1-draft",
+          "osp_version": 0,
           "endpoints": {
             "init": "http://127.0.0.1:4317/v1/sessions/init",
             "advance": "http://127.0.0.1:4317/v1/sessions/advance",
