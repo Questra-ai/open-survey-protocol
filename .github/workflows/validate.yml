@@ -29,6 +29,8 @@ jobs:
           node-version: '22'
       # The package has no dependencies, so there is nothing to install.
       - run: npm pack --dry-run
+      # The release tooling: reading a tag, setting its version, checking the tarball.
+      - run: node --test "test/*.test.mjs"
       # Installs the packed tarball in a throwaway consumer and imports every subpath.
       - run: node scripts/check-package.mjs
-      # Nothing is published from CI, and no registry token is configured.
+      # Nothing is published from here. A release is a pushed tag: release.yml, RELEASING.md.

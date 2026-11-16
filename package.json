@@ -1,6 +1,6 @@
 {
   "name": "@questra-ai/open-survey-protocol",
-  "version": "0.1.0-draft",
+  "version": "0.0.0-development",
   "description": "Open Survey Protocol (OSP) editor's draft: the specification, JSON Schema definitions, OpenAPI description and conformance fixtures for the session contract between a survey engine and a respondent front end.",
   "license": "Apache-2.0",
   "keywords": [
