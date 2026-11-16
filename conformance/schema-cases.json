@@ -2354,7 +2354,7 @@
       "code": "finished",
       "status": "complete",
       "message": "Thank you",
-      "redirect_url": "http://localhost:8787/return?status=complete"
+      "redirect_url": "http://localhost:8080/return?status=complete"
     }
   },
   {
@@ -2367,7 +2367,7 @@
       "code": "finished",
       "status": "complete",
       "message": "Thank you",
-      "redirect_url": "http://[::1]:8787/return"
+      "redirect_url": "http://[::1]:8080/return"
     }
   },
   {

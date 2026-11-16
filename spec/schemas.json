@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OSP version 0 (private editor draft): wire shapes, strict sender profile",
+  "title": "Open Survey Protocol version 0 (draft): wire shapes, strict sender profile",
   "$defs": {
     "Code": {
       "type": [
@@ -1336,7 +1336,7 @@
       "additionalProperties": false
     },
     "ErrorCode": {
-      "description": "Initial registry (osp.md). Extensible: later drafts add codes; implementations use the x_ prefix.",
+      "description": "Initial registry of error codes, defined in the Open Survey Protocol specification (Errors and retry safety). Extensible: later revisions add codes; implementations add their own under the x_ prefix.",
       "anyOf": [
         {
           "enum": [
@@ -1360,7 +1360,7 @@
       ]
     },
     "ValidationCode": {
-      "description": "Initial registry of validation entry codes (osp.md). Extensible like ErrorCode.",
+      "description": "Initial registry of validation entry codes, defined in the Open Survey Protocol specification (Errors and retry safety). Extensible like ErrorCode.",
       "anyOf": [
         {
           "enum": [
@@ -1444,10 +1444,10 @@
       "type": "string",
       "format": "uri",
       "pattern": "^https://[^/?#@]+/[^?#]*$",
-      "description": "Used only by the deferred server discovery document (Appendix A). Production HTTPS shape. Origin equality and canonical identity are semantic checks; explicit loopback development exception is prose-only."
+      "description": "Used only by the server discovery document, which is deferred past v1 and informative (Appendix A of the Open Survey Protocol specification). Production HTTPS shape. Origin equality and canonical identity are semantic checks; the explicit loopback development exception is stated in prose only."
     },
     "Discovery": {
-      "description": "Server discovery document. Deferred past v1 (osp.md Appendix A, D06); informative only.",
+      "description": "Server discovery document. Deferred past v1: informative only, and not required of a version 1 server or client (Appendix A of the Open Survey Protocol specification).",
       "type": "object",
       "properties": {
         "server_identity": {
@@ -1463,7 +1463,7 @@
               "osp_version": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Protocol major version only (osp.md, Versioning). A JSON integer: no minor, patch or draft suffix."
+                "description": "Protocol major version only (see Versioning in the Open Survey Protocol specification). A JSON integer: no minor, patch or draft suffix."
               },
               "endpoints": {
                 "type": "object",

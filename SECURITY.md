@@ -1,12 +1,34 @@
-# Security reporting
+# Security policy
 
-During private incubation, report sensitive findings directly to a known Questra
-repository maintainer through an existing private organizational channel. If you
-do not already have a verified private contact, ask the maintainer for a secure
-reporting route without disclosing the vulnerability. Do not put credentials,
-respondent data, or exploit details into issues or pull requests.
+Open Survey Protocol is a specification with JSON schemas, an OpenAPI description
+and conformance fixtures. It is not a service: this repository runs nothing, holds
+no data, and contains no server or client implementation.
 
-No security email or GitHub private-reporting capability is assumed here. A public
-reporting route and support policy must be chosen before public participation.
-There is no production implementation or supported stable release in this repository.
-Protocol security requirements are in the [specification](spec/osp.md).
+## What counts as a security issue
+
+- A flaw in the protocol itself: a rule, or a missing rule, that lets a conforming
+  server or client leak a credential or respondent data, be redirected to a
+  destination an attacker chose, or accept something it should refuse.
+- A schema or fixture that marks an unsafe message as valid.
+- A defect in the document checker (`conformance/validate.py`) or in its pinned
+  dependencies that affects someone running it.
+
+A vulnerability in a particular implementation of the protocol belongs with that
+implementation's maintainers. An ambiguity, a contradiction between the prose and
+the schemas, or a wrong fixture with no security impact is an ordinary defect: open
+a public issue.
+
+## Reporting
+
+Report a vulnerability through GitHub's private vulnerability reporting on this
+repository: **Security → Report a vulnerability** at
+<https://github.com/Questra-ai/open-survey-protocol/security/advisories/new>.
+Do not open a public issue for it, and do not include credentials or respondent data.
+
+Include the affected section, schema or fixture, the commit, and the impact you expect.
+
+## What to expect
+
+This is an editor's draft maintained on a best-effort basis. There is no response
+or fix-time guarantee and no bug bounty. Fixes land on `main`; there are no
+supported release branches.

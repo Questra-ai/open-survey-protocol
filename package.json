@@ -1,11 +1,40 @@
 {
-  "name": "open-survey-protocol",
+  "name": "@questra-ai/open-survey-protocol",
   "version": "0.1.0-draft",
-  "private": true,
-  "description": "Open Survey Protocol editor's draft: JSON Schema, OpenAPI and conformance fixtures. Not published; consume as a git dependency pinned to a commit.",
-  "license": "UNLICENSED",
+  "description": "Open Survey Protocol (OSP) editor's draft: the specification, JSON Schema definitions, OpenAPI description and conformance fixtures for the session contract between a survey engine and a respondent front end.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "survey",
+    "protocol",
+    "json-schema",
+    "openapi",
+    "conformance"
+  ],
+  "exports": {
+    "./schemas.json": "./spec/schemas.json",
+    "./openapi.json": "./spec/openapi.json",
+    "./spec/*": "./spec/*",
+    "./conformance/*": "./conformance/*",
+    "./package.json": "./package.json"
+  },
   "files": [
     "spec",
-    "conformance"
-  ]
+    "conformance/*.json",
+    "conformance/README.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "check:package": "node scripts/check-package.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Questra-ai/open-survey-protocol.git"
+  },
+  "homepage": "https://github.com/Questra-ai/open-survey-protocol#readme",
+  "bugs": {
+    "url": "https://github.com/Questra-ai/open-survey-protocol/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

@@ -1,43 +1,88 @@
 # Open Survey Protocol (OSP)
 
-**Private incubation · protocol version 0 · initial editor's draft · not a stable standard.**
+**Open source · Apache-2.0 · protocol version 0 · editor's draft · not a stable standard**
 
-OSP proposes a language-independent HTTP session contract: a server owns survey
-execution and sends only the current screen's resources to a respondent client.
-It does not require Open Survey Language, HCL, a particular engine, database, or UI.
+OSP is a language-independent HTTP session contract between a survey engine and a
+respondent front end. The server owns survey execution: session state, answer
+validation, routing and termination. It sends the client only the current screen's
+resources, as a render packet, and the client renders them and sends answers back.
+OSP does not require a particular authoring language, engine, database or UI.
 
-The sibling [Open Survey Language repository](https://github.com/Questra-ai/open-survey-language)
-contains an optional survey-language and tooling ecosystem. Open Survey Language
-and its tools are not required for OSP conformance. The companion
-[Open Survey Client Discovery](https://github.com/Questra-ai/open-survey-client-discovery)
-specification defines how a front end declares the protocol versions, parameters
-and annotations it supports; it is the only discovery in scope for v1.
+## What is here
 
-Start with the [specification](spec/osp.md), [OpenAPI 3.1 description](spec/openapi.json),
-and [JSON Schema definitions](spec/schemas.json). See [draft issues](spec/issues.md)
-for decisions still needed. [Conformance fixtures](conformance/README.md) are
-synthetic examples and document checks, not a runtime or certification suite.
+| Path | Contents |
+| --- | --- |
+| [spec/osp.md](spec/osp.md) | The specification |
+| [spec/schemas.json](spec/schemas.json) | JSON Schema 2020-12 definitions of every wire shape (the strict sender profile) |
+| [spec/openapi.json](spec/openapi.json) | OpenAPI 3.1 description of the session operations |
+| [spec/issues.md](spec/issues.md) | Open questions: the decisions still needed before a stable release |
+| [spec/history.md](spec/history.md) | Design history of the draft (informative) |
+| [conformance/](conformance/README.md) | Synthetic examples, positive and negative schema fixtures, and declarative stateful scenarios |
 
-The three session operations retain the audited Publish paths; deliberate changes
-to their bodies are listed in [provenance](spec/provenance.md). Server discovery
-is deferred past v1; the earlier additive proposal is kept as an informative appendix
-and was never a feature claimed to exist in Publish. This repository
-contains no server, client, SDK, database, compiler, or private implementation code.
-[Provenance](spec/provenance.md) distinguishes observed behavior from proposals.
+This repository contains no server, client, SDK or reference implementation. The
+conformance materials are fixtures and document checks, not a runtime or a
+certification suite.
 
-The root `package.json` is a packaging convenience only: it lets a consumer install
-the JSON artifacts (`spec/*.json`, `conformance/*.json`) as a git dependency pinned
-to a commit. Nothing is published to any registry and no license is granted by it.
+## Status
 
-A protocol version is the major version only: this draft is version `0`, the
-pre-release major, which may still break. See [Versioning](spec/osp.md#versioning).
+This is an editor's draft. A protocol version is the major version only: this draft
+is version `0`, the pre-release major, which may still break. See
+[Versioning](spec/osp.md#versioning). `main` holds the accepted next draft. No
+stable release, adoption or IANA registration is claimed, and the
+[open questions](spec/issues.md) remain blockers to a complete standard.
 
-`main` contains accepted changes to the next editor's draft. Proposals are pull
-requests, with rationale and compatibility/security analysis. Future releases can
-use immutable tags; no release, stability, adoption, or IANA registration is claimed.
+## Using the schemas
 
-**License, contribution terms, and patent/IP policy are undecided.** No outside
-contributions are accepted until Questra chooses and publishes those terms. The
-word “Open” describes the intended protocol effort, not a present license grant.
-See [contributing](CONTRIBUTING.md), [governance](GOVERNANCE.md), and
-[security reporting](SECURITY.md).
+The JSON artifacts are published to npm as `@questra-ai/open-survey-protocol`. The
+package holds data only: no code and no dependencies.
+
+```sh
+npm install --save-dev @questra-ai/open-survey-protocol
+```
+
+```js
+// ES modules (Node.js 22 or later, or a bundler)
+import schemas from "@questra-ai/open-survey-protocol/schemas.json" with { type: "json" };
+import openapi from "@questra-ai/open-survey-protocol/openapi.json" with { type: "json" };
+
+// CommonJS
+const schemas = require("@questra-ai/open-survey-protocol/schemas.json");
+const openapi = require("@questra-ai/open-survey-protocol/openapi.json");
+```
+
+Every file under `spec/` and `conformance/` is also importable by its path, for
+example `@questra-ai/open-survey-protocol/spec/schemas.json` and
+`@questra-ai/open-survey-protocol/conformance/schema-cases.json`. The package
+version is the version of these artifacts, not the protocol version; state the
+commit or package version you built against, as the specification asks.
+
+## Validating
+
+The document checks need Python 3.13; see [conformance/README.md](conformance/README.md).
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r conformance/requirements.txt
+.venv/bin/python conformance/validate.py
+node scripts/check-package.mjs   # packs the npm package and imports it from a throwaway consumer
+```
+
+## Related specifications
+
+- [Open Survey Client Discovery](https://github.com/Questra-ai/open-survey-client-discovery)
+  defines how a front end declares the protocol versions, parameters and annotations
+  it supports. It is the only discovery in scope for v1; server discovery is deferred
+  and kept as an informative appendix.
+- [Open Survey Language](https://github.com/Questra-ai/open-survey-language) is an
+  optional survey authoring language and tooling ecosystem. OSP conformance requires
+  neither the language nor its tools.
+
+## Contributing
+
+Proposals are pull requests against `main`, with rationale and a compatibility and
+security analysis. See [contributing](CONTRIBUTING.md), [governance](GOVERNANCE.md),
+the [code of conduct](CODE_OF_CONDUCT.md) and [security reporting](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE).

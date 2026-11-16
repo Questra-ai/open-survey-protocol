@@ -40,6 +40,9 @@ and are still validated so the proposal stays coherent; they place no requiremen
 on a v1 server or client. Client discovery fixtures live with the Open Survey
 Client Discovery specification, not here.
 
+The npm package `@questra-ai/open-survey-protocol` carries the JSON fixtures in this
+directory and this file; the checker and its requirements stay in the repository.
+
 Stateful scenarios are **not executed** by this document checker. Implementers must
 build independent tests against their own server. D02–D05 block a complete normative
 behavioral conformance suite. No reference implementation is supplied here.

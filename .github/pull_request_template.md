@@ -6,6 +6,6 @@
 
 ## Security and privacy impact
 
-## Validation and draft issues
+## Validation and open questions
 
-Internal review only: outside contributions are paused while IP/license terms remain pending.
+By submitting this pull request you agree that your contribution is licensed under Apache-2.0 (see CONTRIBUTING.md).

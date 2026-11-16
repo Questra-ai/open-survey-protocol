@@ -1,11 +1,11 @@
 # Open Survey Protocol — version 0, editor's draft
 
-Status: private incubation; editor's draft, revision 2026-11-14. No stable release or
-external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
+Status: public editor's draft, revision 2026-11-15, licensed under Apache-2.0. No stable
+release or external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
 a status, not part of the version (see [Versioning](#versioning)).
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
 for this draft; they do not claim every existing implementation complies. Explicit
-[D01–D09 issues](issues.md) remain blockers to a complete standard; D06 (server
+[D01–D11 issues](issues.md) remain blockers to a complete standard; D06 (server
 discovery) is deferred past v1 and does not block it. Shapes are single-sourced
 in [schemas.json](schemas.json), referenced by [OpenAPI](openapi.json).
 Prose supplies stateful semantics that JSON Schema cannot express. Contradictions
@@ -33,8 +33,8 @@ carries a version, and none is negotiated per request. A client that declares th
 protocol versions it speaks, for example in the `protocol_versions` field of its Open
 Survey Client Discovery root document, lists `0` for this protocol.
 
-The `/v1` prefix of the session paths is a fixed route prefix kept from the wire
-baseline. It is not the protocol version and does not change with it. Where this
+The `/v1` prefix of the session paths is a fixed route prefix kept from the first
+revision of this draft. It is not the protocol version and does not change with it. Where this
 document says "v1" it means protocol version 1, the first stable release this draft
 works towards.
 
@@ -118,9 +118,9 @@ Init MUST reject a create body sent with a session bearer with 400: the two are
 alternative credentials. Create fields on resume MUST therefore be rejected with 400;
 the one member a resume body may carry is `debug_page`.
 Missing/invalid credentials are 401. The back
-body is explicitly `{}` for interoperable clients; the audited server also accepts
+body is explicitly `{}` for interoperable clients; a server may also accept
 an absent body, which is not required client behavior in this draft. No retry header,
-replay header, internal revision, session ID, or tutorial field is added.
+replay header, internal revision or session ID is added.
 
 ## Session initialization
 
@@ -296,7 +296,7 @@ Clients SHOULD serialize navigation; back has no caller screen precondition and
 cannot guarantee protection from sequential cross-client movement (D04).
 
 Session expiry and link revocation are server policy. Unknown/invalid bearers and
-invalid/expired/revoked create links yield 401 in the baseline, as does a link that
+invalid/expired/revoked create links yield 401, as does a link that
 does not authorize the requested survey or mode. An expired preview
 session yields 410. Generalized expiry, retention and restart recovery remain D03;
 no durable-session guarantee follows from this draft.
@@ -495,7 +495,7 @@ code or markup, and MUST NOT fetch a URL found in one with session credentials.
 Which annotations a client understands is declared in its Open Survey Client
 Discovery annotations document, not negotiated here. In Open Survey Language they
 are the `annotations` attribute of an element or page
-([open-survey-language#9](https://github.com/Questra-ai/open-survey-language/issues/9));
+of the [Open Survey Language](https://github.com/Questra-ai/open-survey-language);
 any other authoring source may supply them, and OSL is not required.
 
 ## Errors and retry safety
@@ -554,8 +554,8 @@ before evaluating the old screen token. The response can therefore be older than
 current state. Clients MUST reconcile through init resume before making a fresh
 transition after uncertain/replayed navigation. No replay indicator is assumed.
 
-Same-key/different-body behavior is unresolved (D02); the observed implementation
-returns a cached response, which this draft does not mandate. Retention, simultaneous
+Same-key/different-body behavior is unresolved (D02); an implementation might
+return a cached response, which this draft does not mandate. Retention, simultaneous
 retry outcomes and atomic persistence are also unresolved. A server MUST NOT claim
 exactly-once guarantees from these shapes. Clients cannot assume indefinite replay.
 Uncertain back MUST be recovered with resume, not blind repetition. Uncertain create
@@ -568,7 +568,7 @@ data, never code. They MUST use safe text rendering or a separately reviewed san
 profile. Asset fetching MUST NOT carry session credentials; arbitrary script/data/file
 URLs must not execute. Server policies SHOULD minimize metadata and respondent data,
 protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
-Exact transport limits are deployment policy pending D07, not a fixed teaching limit.
+Exact transport limits are deployment policy pending D07, not a fixed limit.
 
 A terminal `redirect_url` is not an asset. It is navigated to, once, under the rules
 of [Terminal redirect](#terminal-redirect), and it is the only URL in a packet that a
@@ -583,16 +583,17 @@ check one; every entry below is part of protocol version 0.
 
 | Revision | Added or changed within version 0 |
 | --- | --- |
-| 2026-10 | Session operations, render packets, resources and answers, error envelope (wire baseline). |
+| 2026-10 | Session operations, render packets, resources and answers, error envelope (first revision). |
 | 2026-11 | Standard session-initialization parameters; fielding window; debug mode and stable page identifiers; error and validation code registry; server-supplied human-readable strings; `annotations` pass-through; terminal `redirect_url`. |
 | 2026-11-14 | Major-only versioning: the version is `0` (was the draft identifier `0.1-draft`); receivers ignore unrecognised members instead of rejecting them. |
+| 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 
-## References and evidence
+## References
 
 Schemas use [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/json-schema-core).
 The API description uses [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html).
 Well-known URI context for Appendix A: [RFC 8615](https://www.rfc-editor.org/rfc/rfc8615.html).
-See [provenance](provenance.md) and [conformance scope](../conformance/README.md).
+See the [design history](history.md) and [conformance scope](../conformance/README.md).
 
 ## Appendix A: Server discovery (deferred past v1)
 
@@ -608,7 +609,7 @@ is a different mechanism with its own
 `Discovery`. It advertises canonical `server_identity` and a `versions` array.
 Each entry supplies an `osp_version` (the major version, a non-negative integer such as `0`), absolute `endpoints` for `init`, `advance`,
 `back`, `resource_types` and optional extension identifiers (`extensions`, URI strings).
-Versions MUST be unique. Server discovery is optional for the baseline
+Versions MUST be unique. Server discovery is optional for the
 session surface; an absent endpoint means use explicitly configured endpoints, not automatic
 inference or credential probing. Advertising capability is not verified conformance,
 security certification, compatibility with a client, or permission to send credentials.

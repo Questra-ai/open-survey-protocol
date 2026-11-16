@@ -3,7 +3,11 @@
   "info": {
     "title": "Open Survey Protocol",
     "version": "0",
-    "description": "Protocol version 0, the pre-release major (osp.md, Versioning): major version only; OpenAPI requires this member to be a string. The /v1 path prefix is a fixed route prefix, not the protocol version. Private initial editor draft; unresolved issues preclude stable conformance claims. No license selected."
+    "description": "Protocol version 0, the pre-release major (see Versioning in the Open Survey Protocol specification): major version only; OpenAPI requires this member to be a string. The /v1 path prefix is a fixed route prefix, not the protocol version. Editor's draft; open design decisions preclude stable conformance claims.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "servers": [
@@ -17,7 +21,7 @@
       "post": {
         "operationId": "init",
         "summary": "Create or resume",
-        "description": "See osp.md for state, credential and retry rules. Create sends the standard parameters (survey required) without a bearer; resume sends a bearer with {} or, to jump in a debug session, {\"debug_page\": \"...\"}. A create body with a bearer yields 400. The engine parameter addresses this operation and is never sent in the body.",
+        "description": "See the Open Survey Protocol specification for state, credential and retry rules. Create sends the standard parameters (survey required) without a bearer; resume sends a bearer with {} or, to jump in a debug session, {\"debug_page\": \"...\"}. A create body with a bearer yields 400. The engine parameter addresses this operation and is never sent in the body.",
         "security": [
           {},
           {
@@ -122,7 +126,7 @@
       "post": {
         "operationId": "advance",
         "summary": "Submit current answers and advance",
-        "description": "See osp.md for state, credential and retry rules. Requires a session bearer.",
+        "description": "See the Open Survey Protocol specification for state, credential and retry rules. Requires a session bearer.",
         "security": [
           {
             "SessionBearer": []
@@ -266,7 +270,7 @@
       "post": {
         "operationId": "back",
         "summary": "Return to previous visible screen",
-        "description": "See osp.md for state, credential and retry rules. Requires a session bearer.",
+        "description": "See the Open Survey Protocol specification for state, credential and retry rules. Requires a session bearer.",
         "security": [
           {
             "SessionBearer": []
@@ -389,7 +393,7 @@
     "/.well-known/osp-configuration": {
       "get": {
         "operationId": "discover",
-        "summary": "Server discovery: deferred past v1 (osp.md Appendix A); provisional, not IANA registered by this project",
+        "summary": "Server discovery: deferred past v1 (Appendix A of the Open Survey Protocol specification); provisional, not IANA registered by this project",
         "security": [],
         "responses": {
           "200": {

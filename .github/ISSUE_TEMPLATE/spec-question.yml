@@ -1,10 +1,10 @@
 name: Specification question
-description: Internal draft question or unresolved decision
+description: A question about the draft, or an unresolved decision
 title: "[Draft] "
 body:
   - type: markdown
     attributes:
-      value: "Private incubation. Outside contributions are paused pending IP terms. Use SECURITY.md for sensitive reports."
+      value: "Check the open questions in spec/issues.md first. Report vulnerabilities as SECURITY.md describes, not here. Do not include credentials or respondent data."
   - type: textarea
     id: question
     attributes:
