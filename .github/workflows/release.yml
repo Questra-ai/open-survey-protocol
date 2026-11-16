@@ -60,9 +60,9 @@ jobs:
           fi
           node scripts/release-tag.mjs "$RELEASE_TAG"
       - name: The released commit is on main
+        # The checkout above fetched every branch (fetch-depth: 0), so main is here.
         run: |
-          git fetch --quiet origin main
-          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
             echo "::error title=Not on main::$(git rev-parse --short HEAD) is not reachable from main. Tag a commit that is on main."
             exit 1
           fi
