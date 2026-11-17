@@ -1,6 +1,6 @@
 # Open Survey Protocol — version 0, editor's draft
 
-Status: public editor's draft, revision 2026-11-15, licensed under Apache-2.0. No stable
+Status: public editor's draft, revision 2026-11-16, licensed under Apache-2.0. No stable
 release or external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
 a status, not part of the version (see [Versioning](#versioning)).
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
@@ -420,8 +420,10 @@ constraints and routing rules need not be disclosed in a packet.
 
 | Resource kind | Render fields beyond `kind`, `name` | Answer shape |
 | --- | --- | --- |
-| `oneOf`, `conjointPick` | choices | one offered string/number/boolean |
-| `manyOf`, `orderOf`, `cardSort` | choices | array of offered codes; orderOf is ranked order; cardSort semantics are D05 |
+| `oneOf` | choices | one offered string/number/boolean, or `{value,otherText,entryTrace?}` for a choice that declares `otherSpecify` ([Other-specify answers](#other-specify-answers)) |
+| `conjointPick` | choices | one offered string/number/boolean |
+| `manyOf` | choices | array of offered codes; an item for a choice that declares `otherSpecify` may be `{value,otherText,entryTrace?}` |
+| `orderOf`, `cardSort` | choices | array of offered codes; orderOf is ranked order; cardSort semantics are D05 |
 | `scalar` | scalar; optional repeat, entryTrace, noAnswer | typed scalar or same-type array when repeated; traced text may use `{value,entryTrace}` |
 | `matrix` | rows, cols, matrixAnswer | row-keyed code/null for pickOne; row-keyed code arrays for pickMany; row/column maps for rate and allocate |
 | `maxdiffPick` | items, leftLabel, rightLabel | `{most,least}` with distinct offered codes |
@@ -432,13 +434,67 @@ constraints and routing rules need not be disclosed in a packet.
 
 Input resources may include `prompt` and `instructions`; every resource may include
 `annotations` ([Annotations](#annotations)). Choices contain `value`
-and `label`, optionally `locked`, `exclusive`, `otherSpecify`. These flags
+and `label`, optionally `locked`, `exclusive`, and, on `oneOf` and `manyOf` only,
+`otherSpecify` ([Other-specify answers](#other-specify-answers)). These flags
 are not permission to bypass server validation. Complete choice labels must work
 without nonstandard conjoint attribute tables. Supported scalar types are text,
 paragraph, number, integer, boolean and date. Integer answers MUST be integral;
 precise interoperable ranges and date syntax remain D05. A declared `noAnswer.code`
 is a string alternative, not universal null. Null/omission acceptance depends on
 server policy pending D05 and MUST NOT be assumed to mean a valid answer.
+
+### Other-specify answers
+
+A choice of a `oneOf` or `manyOf` resource MAY declare `otherSpecify`: the respondent
+who picks it is asked to type what they mean, as in "Somewhere else (please say
+where)". The member is an object with three optional members: `prompt`, the
+[human-readable](#human-readable-strings) text that asks for it; `required`, a
+boolean, where `true` means the choice cannot be submitted without text (absent
+means `false`); and `entryTrace` (`{"intervalSeconds":0.5}`), which allows the client
+to send the trace described below. A client offers a text entry for such a choice
+when the respondent picks it, and SHOULD show that the text is required when
+`required` is true, without text of its own.
+
+**Answer.** For a choice that declares `otherSpecify`, a client MAY send an
+`OtherSpecifyAnswer` object in place of the bare code:
+`{"value":97,"otherText":"At a market","entryTrace":[0,4,11]}`. `value` is the
+code of the choice, under the same typed-membership rules as a bare code. `otherText`
+is the text the respondent typed. `entryTrace` MAY be present only when the choice's
+`otherSpecify` declares `entryTrace`; it is then an array of numbers sampled at the
+declared interval, following the same rule as the trace of a traced text answer
+(units and privacy remain D05). For `oneOf` the answer is that object; for `manyOf`
+each item of the array may be one, and the other items stay bare codes, as in
+`["a",{"value":"other","otherText":"Brand Z"}]`. A bare code for a choice that
+declares `otherSpecify` stays valid when the text is not required, and then means
+no text.
+
+**Server rules.** The server validates the object like any answer and, on failure,
+reports one validation entry for the resource:
+
+- `required` when the picked choice declares `"required":true` and no text was
+  given: a bare code, or `otherText` that is empty after trimming white space;
+- `invalid_type` for the object form on a choice that does not declare
+  `otherSpecify`, for an `otherText` that is not a string, for an object whose
+  `value` is not a code, and for an `entryTrace` that is not an array of numbers or
+  that the choice does not declare (`entryTrace` is a recognised member, so it is an
+  error where it is not permitted, not an ignored one);
+- `invalid_choice` for a `value` that was not offered, exactly as for a bare code.
+
+Two items of a `manyOf` answer with the same code, whether bare or objects, are a
+duplicate. Text that is empty after trimming counts as no text. Otherwise the server
+MUST keep the text exactly as submitted, without trimming or rewriting it; any limit
+on its length is a declared constraint (`constraint_failed`). Like any answer, the
+text is respondent data: [Content and privacy](#content-and-privacy) applies to it,
+and a server MUST NOT echo it in a validation `message`.
+
+**Only `oneOf` and `manyOf`.** The object form exists for no other kind, and a server
+MUST NOT declare `otherSpecify` on a choice, row, column or item of any other kind
+(`orderOf`, `cardSort`, `conjointPick`, `matrix`, `maxdiffPick`): none of their
+answers can carry the text, so the sender profile refuses it there (`PlainChoice`).
+Open Survey Language accepts `otherSpecify` in its shared choice shape for
+`orderOf`, `cardSort` and `matrix` rows and columns too, but defines the typed text
+as an output only of `oneOf` (`otherText`) and `manyOf` (`selected[i].otherText`);
+an answer form for the other kinds is left to D05.
 
 Matrix JSON object keys are strings even when row/column values are typed. Servers
 MUST avoid ambiguous key collisions; canonical encoding is unresolved in D05.
@@ -453,7 +509,7 @@ client support for every catalog entry yet (D01). The strict sender profile reje
 unknown object fields, except inside `annotations`; receivers ignore them ([Versioning](#versioning)). Optional packet
 `min_dwell_seconds` and `screen_shown_at` describe a server-enforced hold; a positive
 hold requires the timestamp. Timer presentation does not replace server enforcement.
-Entry tracing, other-specify behavior and rich content need further profiles (D05/D08).
+Entry tracing and rich content need further profiles (D05/D08).
 
 ## Annotations
 
@@ -587,6 +643,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11 | Standard session-initialization parameters; fielding window; debug mode and stable page identifiers; error and validation code registry; server-supplied human-readable strings; `annotations` pass-through; terminal `redirect_url`. |
 | 2026-11-14 | Major-only versioning: the version is `0` (was the draft identifier `0.1-draft`); receivers ignore unrecognised members instead of rejecting them. |
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
+| 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
 
 ## References
 

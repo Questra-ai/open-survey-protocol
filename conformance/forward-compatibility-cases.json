@@ -128,5 +128,42 @@
       ],
       "contact": "mailto:ops@survey.example"
     }
+  },
+  {
+    "id": "other-specify-answer-unrecognised-member",
+    "receiver": "server",
+    "schema": "AdvanceRequest",
+    "value": {
+      "screen_token": "example-screen",
+      "answers": {
+        "Q_store": {
+          "value": 97,
+          "otherText": "At a market",
+          "typing": {
+            "pauses": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "other-specify-unrecognised-member",
+    "receiver": "client",
+    "schema": "Resource",
+    "value": {
+      "kind": "oneOf",
+      "name": "Q_store",
+      "choices": [
+        {
+          "value": 97,
+          "label": "Somewhere else",
+          "otherSpecify": {
+            "prompt": "Please say where.",
+            "required": true,
+            "maxLength": 200
+          }
+        }
+      ]
+    }
   }
 ]

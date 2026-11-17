@@ -49,6 +49,9 @@
             "prompt": {
               "type": "string"
             },
+            "required": {
+              "type": "boolean"
+            },
             "entryTrace": {
               "$ref": "#/$defs/EntryTrace"
             }
@@ -62,6 +65,19 @@
         "label"
       ],
       "additionalProperties": false
+    },
+    "PlainChoice": {
+      "description": "A choice of a resource kind whose answer has no other-specify form (every kind but oneOf and manyOf): a Choice without otherSpecify.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Choice"
+        }
+      ],
+      "not": {
+        "required": [
+          "otherSpecify"
+        ]
+      }
     },
     "NoAnswer": {
       "type": "object",
@@ -301,7 +317,7 @@
         "choices": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Choice"
+            "$ref": "#/$defs/PlainChoice"
           }
         },
         "annotations": {
@@ -333,7 +349,7 @@
         "choices": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Choice"
+            "$ref": "#/$defs/PlainChoice"
           }
         },
         "annotations": {
@@ -365,7 +381,7 @@
         "choices": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Choice"
+            "$ref": "#/$defs/PlainChoice"
           }
         },
         "annotations": {
@@ -442,13 +458,13 @@
         "rows": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Choice"
+            "$ref": "#/$defs/PlainChoice"
           }
         },
         "cols": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Choice"
+            "$ref": "#/$defs/PlainChoice"
           }
         },
         "matrixAnswer": {
@@ -485,7 +501,7 @@
         "items": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Choice"
+            "$ref": "#/$defs/PlainChoice"
           }
         },
         "leftLabel": {
@@ -1197,6 +1213,43 @@
       ],
       "additionalProperties": false
     },
+    "OtherSpecifyAnswer": {
+      "description": "The answer for a choice that declares otherSpecify, in place of its bare code: the code, the text typed for it and, only when the choice declares otherSpecify.entryTrace, the trace samples. Allowed only for oneOf and manyOf.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/Code"
+        },
+        "otherText": {
+          "type": "string"
+        },
+        "entryTrace": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "value",
+        "otherText"
+      ],
+      "additionalProperties": false
+    },
+    "SelectionListAnswer": {
+      "description": "A manyOf answer: offered codes, where an item for a choice that declares otherSpecify may be an OtherSpecifyAnswer.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Code"
+          },
+          {
+            "$ref": "#/$defs/OtherSpecifyAnswer"
+          }
+        ]
+      }
+    },
     "MatrixPickOneAnswer": {
       "type": "object",
       "additionalProperties": {
@@ -1290,6 +1343,9 @@
           "$ref": "#/$defs/CodeList"
         },
         {
+          "$ref": "#/$defs/SelectionListAnswer"
+        },
+        {
           "type": "null"
         },
         {
@@ -1297,6 +1353,9 @@
         },
         {
           "$ref": "#/$defs/TracedTextAnswer"
+        },
+        {
+          "$ref": "#/$defs/OtherSpecifyAnswer"
         },
         {
           "$ref": "#/$defs/MatrixPickOneAnswer"

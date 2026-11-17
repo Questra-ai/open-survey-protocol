@@ -150,6 +150,60 @@
     }
   },
   {
+    "id": "resource-oneOf-other-specify",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "oneOf",
+      "name": "Q_store",
+      "prompt": "Where did you buy it?",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Online"
+        },
+        {
+          "value": 2,
+          "label": "In a shop"
+        },
+        {
+          "value": 97,
+          "label": "Somewhere else",
+          "otherSpecify": {
+            "prompt": "Please say where.",
+            "required": true,
+            "entryTrace": {
+              "intervalSeconds": 0.5
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-manyOf-other-specify-optional",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "manyOf",
+      "name": "Q_brands",
+      "prompt": "Which brands do you know?",
+      "choices": [
+        {
+          "value": "a",
+          "label": "Brand A"
+        },
+        {
+          "value": "other",
+          "label": "Another brand",
+          "otherSpecify": {
+            "required": false
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "resource-manyOf",
     "schema": "Resource",
     "valid": true,
@@ -1000,6 +1054,78 @@
     }
   },
   {
+    "id": "answer-OtherSpecifyAnswer",
+    "schema": "OtherSpecifyAnswer",
+    "valid": true,
+    "value": {
+      "value": 97,
+      "otherText": "At a market"
+    }
+  },
+  {
+    "id": "answer-OtherSpecifyAnswer-traced",
+    "schema": "OtherSpecifyAnswer",
+    "valid": true,
+    "value": {
+      "value": 97,
+      "otherText": "At a market",
+      "entryTrace": [
+        0,
+        4,
+        11
+      ]
+    }
+  },
+  {
+    "id": "answer-OtherSpecifyAnswer-empty-text",
+    "schema": "OtherSpecifyAnswer",
+    "valid": true,
+    "value": {
+      "value": "other",
+      "otherText": ""
+    }
+  },
+  {
+    "id": "answer-SelectionListAnswer",
+    "schema": "SelectionListAnswer",
+    "valid": true,
+    "value": [
+      "a",
+      {
+        "value": "other",
+        "otherText": "Brand Z"
+      },
+      1,
+      false
+    ]
+  },
+  {
+    "id": "advance-other-specify",
+    "schema": "AdvanceRequest",
+    "valid": true,
+    "value": {
+      "screen_token": "example-screen",
+      "answers": {
+        "Q_store": {
+          "value": 97,
+          "otherText": "At a market",
+          "entryTrace": [
+            0,
+            4,
+            11
+          ]
+        },
+        "Q_brands": [
+          "a",
+          {
+            "value": "other",
+            "otherText": "Brand Z"
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "answer-MatrixPickOneAnswer",
     "schema": "MatrixPickOneAnswer",
     "valid": true,
@@ -1073,6 +1199,172 @@
         }
       ]
     }
+  },
+  {
+    "id": "other-specify-required-not-boolean",
+    "schema": "Choice",
+    "valid": false,
+    "value": {
+      "value": 97,
+      "label": "Other",
+      "otherSpecify": {
+        "required": "yes"
+      }
+    }
+  },
+  {
+    "id": "other-specify-unknown-member",
+    "schema": "Choice",
+    "valid": false,
+    "value": {
+      "value": 97,
+      "label": "Other",
+      "otherSpecify": {
+        "maxLength": 200
+      }
+    }
+  },
+  {
+    "id": "other-specify-on-orderOf",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "orderOf",
+      "name": "Q_rank",
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": 2,
+          "label": "Other",
+          "otherSpecify": {
+            "prompt": "Which?"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "other-specify-on-cardSort",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "cardSort",
+      "name": "Q_sort",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Other",
+          "otherSpecify": {}
+        }
+      ]
+    }
+  },
+  {
+    "id": "other-specify-on-matrix-row",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Q_grid",
+      "rows": [
+        {
+          "value": "r9",
+          "label": "Other",
+          "otherSpecify": {
+            "prompt": "Which?"
+          }
+        }
+      ],
+      "cols": [
+        {
+          "value": 1,
+          "label": "Yes"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickOne"
+      }
+    }
+  },
+  {
+    "id": "other-specify-answer-missing-value",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "otherText": "At a market"
+    }
+  },
+  {
+    "id": "other-specify-answer-missing-text",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "value": 97
+    }
+  },
+  {
+    "id": "other-specify-answer-text-not-string",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "value": 97,
+      "otherText": 42
+    }
+  },
+  {
+    "id": "other-specify-answer-null-text",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "value": 97,
+      "otherText": null
+    }
+  },
+  {
+    "id": "other-specify-answer-object-value",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "value": {
+        "code": 97
+      },
+      "otherText": "At a market"
+    }
+  },
+  {
+    "id": "other-specify-answer-trace-not-array",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "value": 97,
+      "otherText": "At a market",
+      "entryTrace": 11
+    }
+  },
+  {
+    "id": "other-specify-answer-label",
+    "schema": "OtherSpecifyAnswer",
+    "valid": false,
+    "value": {
+      "value": 97,
+      "label": "Somewhere else",
+      "otherText": "At a market"
+    }
+  },
+  {
+    "id": "selection-list-nested-array",
+    "schema": "SelectionListAnswer",
+    "valid": false,
+    "value": [
+      "a",
+      [
+        "other",
+        "Brand Z"
+      ]
+    ]
   },
   {
     "id": "missing-survey",

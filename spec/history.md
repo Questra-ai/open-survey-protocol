@@ -64,6 +64,20 @@ profile. The `/v1` paths are unchanged. This decides D01 in part.
 **Publication (2026-11-15).** The specification is published under Apache-2.0 and
 accepts outside contributions (D09). No change to the wire.
 
+**Other-specify answers (2026-11-16).** A choice could declare `otherSpecify`, with a
+prompt, but no answer shape carried the text a respondent types for it, so a client
+could not submit it and a server could not collect it. `otherSpecify` gains the
+optional boolean `required`, and an answer gains the `OtherSpecifyAnswer` object
+`{value, otherText, entryTrace?}`, which a client sends in place of the bare code
+of such a choice: as the whole answer of a `oneOf`, or as an item of a `manyOf`
+array. A bare code stays valid when the text is not required. A missing required
+text is the validation code `required`, and the object form for a choice that does
+not declare `otherSpecify` is `invalid_type`; no new code is added. Only `oneOf` and
+`manyOf` have the form, matching the outputs Open Survey Language defines
+(`otherText` and `selected[i].otherText`), so `otherSpecify` is no longer allowed on
+the choices of other kinds (`PlainChoice`). Existing answers are unchanged. This
+decides the other-specify part of D05.
+
 ## Scope of the catalog
 
 Inclusion of a resource kind in the shape catalog does not establish full

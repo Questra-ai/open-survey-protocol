@@ -243,6 +243,21 @@ assert 'redirect_url' not in json.dumps(by_id['complete-without-redirect']['expe
 for required_case in ['redirect-http-not-loopback', 'redirect-relative', 'redirect-userinfo', 'redirect-javascript-scheme', 'redirect-on-non-terminal-resource']:
     assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
 
+# Other-specify: only oneOf and manyOf choices may declare it, and only they have the object answer.
+choice_refs = {}
+for name in resource_kinds:
+    for member in ('choices', 'rows', 'cols', 'items'):
+        items = SCHEMA['$defs'][name]['properties'].get(member, {}).get('items')
+        if items is not None: choice_refs[(name, member)] = items['$ref'].split('/')[-1]
+assert {key for key, ref in choice_refs.items() if ref == 'Choice'} == {('oneOf', 'choices'), ('manyOf', 'choices')}, choice_refs
+assert set(choice_refs.values()) == {'Choice', 'PlainChoice'}, choice_refs
+assert set(SCHEMA['$defs']['Choice']['properties']['otherSpecify']['properties']) == {'prompt', 'required', 'entryTrace'}
+assert SCHEMA['$defs']['OtherSpecifyAnswer']['required'] == ['value', 'otherText']
+for required_case in ['other-specify-on-orderOf', 'other-specify-on-matrix-row', 'other-specify-answer-missing-text']:
+    assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
+for required_case, code in [('other-specify-required-text-missing', 'required'), ('other-specify-object-for-plain-choice', 'invalid_type'), ('other-specify-trace-not-declared', 'invalid_type')]:
+    assert by_id[required_case]['expected']['body']['validation'][0]['code'] == code, required_case
+
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):
     document = case['document']

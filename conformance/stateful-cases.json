@@ -1731,5 +1731,308 @@
       "Client takes a redirect target only from terminate.redirect_url in a session operation response",
       "Client never navigates to a URL from a query parameter, annotation, content, error body or storage"
     ]
+  },
+  {
+    "id": "other-specify-text-accepted",
+    "given": "Current token is example-screen; Q_store is the oneOf of the resource-oneOf-other-specify fixture, whose choice 97 declares a required otherSpecify with entryTrace",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q_store": {
+            "value": 97,
+            "otherText": "  At a market ",
+            "entryTrace": [
+              0,
+              4,
+              11
+            ]
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-screen-2",
+          "screen_index": 1,
+          "page_id": "example-page-2",
+          "locale": "en-GB",
+          "resources": [
+            {
+              "kind": "oneOf",
+              "name": "Example_oneOf",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "One"
+                },
+                {
+                  "value": "1",
+                  "label": "Text one"
+                },
+                {
+                  "value": false,
+                  "label": "No"
+                }
+              ]
+            },
+            {
+              "kind": "present",
+              "name": "Intro",
+              "content": "Synthetic survey"
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "back": true,
+            "advance_label": "Next",
+            "back_label": "Back"
+          },
+          "progress": {
+            "text": "Page 1 of 3",
+            "fraction": 0
+          }
+        }
+      },
+      "assertions": [
+        "The answer of Q_store is the code 97, with the text exactly as submitted",
+        "The text is not trimmed or rewritten when stored",
+        "The entry trace is stored with the text"
+      ]
+    }
+  },
+  {
+    "id": "other-specify-required-text-missing",
+    "given": "Current token is example-screen; Q_store is the oneOf of the resource-oneOf-other-specify fixture, whose choice 97 declares otherSpecify.required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q_store": 97
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q_store",
+            "code": "required",
+            "message": "Please specify your answer."
+          }
+        ]
+      },
+      "assertions": [
+        "A bare code for a choice whose other-specify text is required is rejected with required",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "other-specify-required-text-blank",
+    "given": "Current token is example-screen; Q_store is the oneOf of the resource-oneOf-other-specify fixture, whose choice 97 declares otherSpecify.required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q_store": {
+            "value": 97,
+            "otherText": "   "
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q_store",
+            "code": "required",
+            "message": "Please specify your answer."
+          }
+        ]
+      },
+      "assertions": [
+        "Text that is empty after trimming is no text",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "other-specify-object-for-plain-choice",
+    "given": "Current token is example-screen; Q_store is the oneOf of the resource-oneOf-other-specify fixture, whose choice 1 declares no otherSpecify",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q_store": {
+            "value": 1,
+            "otherText": "Through a friend"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q_store",
+            "code": "invalid_type",
+            "message": "Please choose one of the options shown."
+          }
+        ]
+      },
+      "assertions": [
+        "The object form is only for a choice that declares otherSpecify",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "other-specify-trace-not-declared",
+    "given": "Current token is example-screen; Q_brands is the manyOf of the resource-manyOf-other-specify-optional fixture, whose otherSpecify declares no entryTrace",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q_brands": [
+            "a",
+            {
+              "value": "other",
+              "otherText": "Brand Z",
+              "entryTrace": [
+                0,
+                7
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q_brands",
+            "code": "invalid_type",
+            "message": "Please choose one of the options shown."
+          }
+        ]
+      },
+      "assertions": [
+        "entryTrace is recognised, so it is an error where the choice does not declare it, not an ignored member",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "other-specify-value-not-offered",
+    "given": "Current token is example-screen; Q_store is the oneOf of the resource-oneOf-other-specify fixture, which offers numeric 97",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q_store": {
+            "value": "97",
+            "otherText": "At a market"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q_store",
+            "code": "invalid_choice",
+            "message": "Please choose one of the options shown."
+          }
+        ]
+      },
+      "assertions": [
+        "String 97 is not numeric 97, inside the object form as everywhere",
+        "Screen and answers unchanged"
+      ]
+    }
   }
 ]
