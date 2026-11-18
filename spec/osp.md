@@ -385,15 +385,14 @@ absent optional string means nothing is shown. A packet MUST carry:
 | Advance label, such as "Next", or "Submit" on the last page | `actions.advance_label` | Required when `actions.advance` is true |
 | Back label | `actions.back_label` | Required when `actions.back` is true |
 | Progress text | `progress.text` | Required whenever the server wants progress shown; otherwise `progress` is absent |
-| Terminal text, including the not-yet-open and closed messages | `terminate.message` | Required |
-| Authored content, as [content markup](#content-markup) | `content`, `prompt`, `instructions`, and the `label` of every choice, row, column and item | As the catalog requires; otherwise as authored |
-| Other question text | `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` | As the catalog requires; otherwise as authored |
+| Terminal text, including the not-yet-open and closed messages, as [content markup](#content-markup) | `terminate.message` | Required |
+| Question and content text, as [content markup](#content-markup) | `content`, `prompt`, `instructions`, the `label` of every choice, row, column and item, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` | As the catalog requires; otherwise as authored |
 
 Error bodies carry the rest: the display `message` of every error and of every
 validation entry ([Errors and retry safety](#errors-and-retry-safety)).
 
-Every string in this table and in an error body is plain text, except the authored
-content of the row marked so, which is HTML from the fixed vocabulary of
+The action labels, the progress text and every string of an error body are plain
+text. The authored content of the two rows marked so is HTML from the fixed vocabulary of
 [Content markup](#content-markup). Displaying authored content as given means
 rendering that markup, or its text content, under the rules of that section.
 
@@ -431,12 +430,21 @@ it uses, so the same packet can be presented by clients that look nothing alike.
   `orderOf`, `cardSort`, `conjointPick`, `scalar`, `matrix`, `maxdiffPick` and
   `videoResponse`;
 - the `label` of every choice, row, column and item: each entry of `choices`,
-  `rows`, `cols` and `items`.
+  `rows`, `cols` and `items`;
+- `leftLabel` and `rightLabel` of a `maxdiffPick` resource;
+- `noAnswer.label` of a `scalar` resource;
+- `otherSpecify.prompt` of a choice;
+- `message` of a `terminate` resource.
+
+These are the fields an authoring language treats as authored content; in Open
+Survey Language, every field of that kind which reaches a packet is content markup
+here. A client that presents one of them where markup cannot appear, such as the
+placeholder of a text entry, shows its text content.
 
 Every other string in a packet or an error body is plain text and MUST NOT be parsed
-as markup: the action labels, `progress.text`, `terminate.message`, `leftLabel`,
-`rightLabel`, `noAnswer.label`, `otherSpecify.prompt`, an allocate matrix's `prefix`
-and `suffix`, and the `message` of every error and validation entry. A `<` or `&` in
+as markup: the action labels (`actions.advance_label`, `actions.back_label`),
+`progress.text`, an allocate matrix's `prefix` and `suffix`, and the `message` of
+every error and validation entry. A `<` or `&` in
 one of them is a character to display. `name`, `code`, `page_id`, the tokens and
 `redirect_url` are not displayed at all, and `annotations` are never markup
 ([Annotations](#annotations)).
@@ -530,8 +538,9 @@ constraints and routing rules need not be disclosed in a packet.
 | `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message; optional redirect_url | none |
 
 Input resources may include `prompt` and `instructions`; every resource may include
-`annotations` ([Annotations](#annotations)). `prompt`, `instructions`, `content` and
-every choice, row, column and item `label` are [content markup](#content-markup);
+`annotations` ([Annotations](#annotations)). `prompt`, `instructions`, `content`,
+every choice, row, column and item `label`, and the other authored strings listed
+there are [content markup](#content-markup);
 there is no resource kind for a picture, a recording or a document, which appear
 only as URLs inside content. Choices contain `value`
 and `label`, optionally `locked`, `exclusive`, and, on `oneOf` and `manyOf` only,
@@ -748,7 +757,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-14 | Major-only versioning: the version is `0` (was the draft identifier `0.1-draft`); receivers ignore unrecognised members instead of rejecting them. |
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
-| 2026-11-18 | Content markup: `content`, `prompt`, `instructions` and choice, row, column and item labels are HTML from a fixed vocabulary, with absolute `https:` URLs; every other string is plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
+| 2026-11-18 | Content markup: `content`, `prompt`, `instructions`, choice, row, column and item labels, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message` are HTML from a fixed vocabulary, with absolute `https:` URLs; action labels, progress text, matrix `prefix` and `suffix` and error messages are plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
 
 ## References
 

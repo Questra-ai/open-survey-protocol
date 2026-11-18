@@ -296,10 +296,15 @@ def content_problems(value):
 def content_fields(node):
     if isinstance(node, dict):
         if node.get('kind') in resource_kinds:
-            yield from (node[field] for field in ('content', 'prompt', 'instructions') if isinstance(node.get(field), str))
+            yield from (node[field] for field in ('content', 'prompt', 'instructions', 'leftLabel', 'rightLabel') if isinstance(node.get(field), str))
+            if node['kind'] == 'terminate' and isinstance(node.get('message'), str): yield node['message']
+            if isinstance(node.get('noAnswer'), dict) and isinstance(node['noAnswer'].get('label'), str): yield node['noAnswer']['label']
             for group in ('choices', 'rows', 'cols', 'items'):
                 entries = node.get(group)
-                yield from (entry['label'] for entry in entries if isinstance(entry, dict) and isinstance(entry.get('label'), str)) if isinstance(entries, list) else ()
+                for entry in entries if isinstance(entries, list) else ():
+                    if not isinstance(entry, dict): continue
+                    if isinstance(entry.get('label'), str): yield entry['label']
+                    if isinstance(entry.get('otherSpecify'), dict) and isinstance(entry['otherSpecify'].get('prompt'), str): yield entry['otherSpecify']['prompt']
         for value in node.values(): yield from content_fields(value)
     elif isinstance(node, list):
         for value in node: yield from content_fields(value)

@@ -48,7 +48,7 @@
           "type": "object",
           "properties": {
             "prompt": {
-              "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
+              "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
               "type": "string"
             },
             "required": {
@@ -88,7 +88,7 @@
           "type": "string"
         },
         "label": {
-          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         }
       },
@@ -217,9 +217,11 @@
               "additionalProperties": false
             },
             "prefix": {
+              "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
               "type": "string"
             },
             "suffix": {
+              "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
               "type": "string"
             }
           },
@@ -524,11 +526,11 @@
           }
         },
         "leftLabel": {
-          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "rightLabel": {
-          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "annotations": {
@@ -617,7 +619,7 @@
           ]
         },
         "message": {
-          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string",
           "minLength": 1
         },
@@ -690,10 +692,12 @@
           "type": "boolean"
         },
         "advance_label": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string",
           "minLength": 1
         },
         "back_label": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string",
           "minLength": 1
         }
@@ -744,6 +748,7 @@
       "type": "object",
       "properties": {
         "text": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string",
           "minLength": 1
         },
@@ -1344,6 +1349,7 @@
           "$ref": "#/$defs/ErrorCode"
         },
         "message": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string",
           "minLength": 1
         }
@@ -1361,6 +1367,7 @@
           "const": "validation_failed"
         },
         "message": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string",
           "minLength": 1
         },
@@ -1376,6 +1383,7 @@
                 "$ref": "#/$defs/ValidationCode"
               },
               "message": {
+                "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
                 "type": "string",
                 "minLength": 1
               }

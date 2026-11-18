@@ -84,14 +84,17 @@ text and markup, and the only rule was to use "a separately reviewed sanitizing
 profile" that no one had written. Pictures, recordings and documents were separate
 resource kinds (`image`, `video`, `audio`, `file`) that could only stand alone on a
 screen, never inside a question or a choice. Authored content (`content`, `prompt`,
-`instructions` and the labels of choices, rows, columns and items) is now HTML from
+`instructions`, the labels of choices, rows, columns and items, `leftLabel`,
+`rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message`: every
+field Open Survey Language treats as authored content) is now HTML from
 a fixed vocabulary: paragraphs, emphasis, headings, lists, quotations, code, a
 `span` limited to text and background colour, links, and `img`, `video` and `audio`
 by URL. The vocabulary carries meaning and discrete formatting and cannot express
 layout, so appearance stays with the client; it is small enough for a client to
 check, and a server must send nothing outside it and must escape any text it did
-not author. URLs in content are absolute `https:`, as for `redirect_url`. Every
-other string stays plain text. The four media kinds are removed, with their
+not author. URLs in content are absolute `https:`, as for `redirect_url`. The
+strings a survey author does not write as content stay plain text: action labels,
+progress text, a matrix's `prefix` and `suffix`, and error messages. The four media kinds are removed, with their
 `source`, `mimeType` and `alt` members: media appears only as a URL inside content.
 This is a breaking change within version 0. Unrestricted HTML was rejected because
 it can express layout and script; a structured content tree was rejected because

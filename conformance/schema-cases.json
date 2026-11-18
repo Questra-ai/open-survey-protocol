@@ -404,6 +404,75 @@
     }
   },
   {
+    "id": "resource-maxdiffPick-content-markup",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "maxdiffPick",
+      "name": "Tradeoff_markup",
+      "items": [
+        {
+          "value": 1,
+          "label": "One"
+        },
+        {
+          "value": 2,
+          "label": "Two"
+        }
+      ],
+      "leftLabel": "<strong>Most</strong> important",
+      "rightLabel": "<strong>Least</strong> important"
+    }
+  },
+  {
+    "id": "resource-scalar-noAnswer-content-markup",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "scalar",
+      "name": "Amount_markup",
+      "scalar": "number",
+      "noAnswer": {
+        "code": "none",
+        "label": "I would <em>rather not</em> say"
+      }
+    }
+  },
+  {
+    "id": "resource-oneOf-otherSpecify-content-markup",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "oneOf",
+      "name": "Place_markup",
+      "choices": [
+        {
+          "value": 1,
+          "label": "Here"
+        },
+        {
+          "value": 2,
+          "label": "Somewhere else",
+          "otherSpecify": {
+            "prompt": "Please say <em>where</em>"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-terminate-content-markup",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "terminate",
+      "name": "End_markup",
+      "code": "finished",
+      "status": "complete",
+      "message": "<p><strong>Thank you.</strong> Your answers are saved; see the <a href=\"https://survey.example/next-steps\">next steps</a>.</p>"
+    }
+  },
+  {
     "id": "resource-videoResponse",
     "schema": "Resource",
     "valid": true,
