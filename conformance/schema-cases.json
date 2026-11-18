@@ -373,56 +373,43 @@
     }
   },
   {
+    "id": "resource-present-content-markup",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "present",
+      "name": "Intro_markup",
+      "content": "<h2>Synthetic survey</h2><p>Thank you for taking part. Read the <a href=\"https://survey.example/notes\">notes</a> first.<br>It takes <strong>five</strong> minutes &amp; <em>no</em> preparation; <u>one</u> answer per question, <s>two</s> never, and <span style=\"color: #1a5fb4; background-color: #fff4d6\">highlighted</span> words matter.</p><ul><li>First point</li><li>Second point</li></ul><ol><li>Step one</li></ol><blockquote><p>A quoted line</p></blockquote><pre><code>code &lt;sample&gt;</code></pre><hr><p><img src=\"https://media.example/example-picture\" alt=\"Synthetic picture\"></p><video src=\"https://media.example/example-clip\" controls></video><audio src=\"https://media.example/example-sound\" controls></audio>"
+    }
+  },
+  {
+    "id": "resource-oneOf-content-markup",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "oneOf",
+      "name": "Example_markup",
+      "prompt": "<p>Which picture do you <em>prefer</em>?</p>",
+      "instructions": "Choose <strong>one</strong>.",
+      "choices": [
+        {
+          "value": 1,
+          "label": "<img src=\"https://media.example/example-picture-a\" alt=\"Picture A\">"
+        },
+        {
+          "value": 2,
+          "label": "Neither &amp; none"
+        }
+      ]
+    }
+  },
+  {
     "id": "resource-videoResponse",
     "schema": "Resource",
     "valid": true,
     "value": {
       "kind": "videoResponse",
       "name": "Clip"
-    }
-  },
-  {
-    "id": "resource-image",
-    "schema": "Resource",
-    "valid": true,
-    "value": {
-      "kind": "image",
-      "name": "Asset_image",
-      "source": "https://survey.example/example-asset",
-      "alt": "Synthetic asset"
-    }
-  },
-  {
-    "id": "resource-video",
-    "schema": "Resource",
-    "valid": true,
-    "value": {
-      "kind": "video",
-      "name": "Asset_video",
-      "source": "https://survey.example/example-asset",
-      "alt": "Synthetic asset"
-    }
-  },
-  {
-    "id": "resource-audio",
-    "schema": "Resource",
-    "valid": true,
-    "value": {
-      "kind": "audio",
-      "name": "Asset_audio",
-      "source": "https://survey.example/example-asset",
-      "alt": "Synthetic asset"
-    }
-  },
-  {
-    "id": "resource-file",
-    "schema": "Resource",
-    "valid": true,
-    "value": {
-      "kind": "file",
-      "name": "Asset_file",
-      "source": "https://survey.example/example-asset",
-      "alt": "Synthetic asset"
     }
   },
   {
@@ -1188,10 +1175,6 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
           ],
@@ -1222,6 +1205,50 @@
       "otherSpecify": {
         "maxLength": 200
       }
+    }
+  },
+  {
+    "id": "resource-removed-kind-image",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "image",
+      "name": "Removed_image",
+      "source": "https://media.example/example-media",
+      "alt": "Synthetic media"
+    }
+  },
+  {
+    "id": "resource-removed-kind-video",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "video",
+      "name": "Removed_video",
+      "source": "https://media.example/example-media",
+      "alt": "Synthetic media"
+    }
+  },
+  {
+    "id": "resource-removed-kind-audio",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "audio",
+      "name": "Removed_audio",
+      "source": "https://media.example/example-media",
+      "alt": "Synthetic media"
+    }
+  },
+  {
+    "id": "resource-removed-kind-file",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "file",
+      "name": "Removed_file",
+      "source": "https://media.example/example-media",
+      "alt": "Synthetic media"
     }
   },
   {
@@ -2384,10 +2411,6 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
           ],
@@ -2428,10 +2451,6 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
           ],
@@ -2464,10 +2483,6 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
           ],
@@ -2500,10 +2515,6 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
           ],
@@ -2536,12 +2547,41 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
+          ],
+          "extensions": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "discovery-removed-resource-type",
+    "schema": "Discovery",
+    "valid": false,
+    "value": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": 0,
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "matrix",
+            "maxdiffPick",
+            "present",
+            "videoResponse",
+            "terminate",
+            "image"
           ],
           "extensions": []
         }
@@ -2572,10 +2612,6 @@
             "matrix",
             "maxdiffPick",
             "present",
-            "image",
-            "video",
-            "audio",
-            "file",
             "videoResponse",
             "terminate"
           ],

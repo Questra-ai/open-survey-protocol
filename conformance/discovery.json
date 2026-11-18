@@ -18,10 +18,6 @@
         "matrix",
         "maxdiffPick",
         "present",
-        "image",
-        "video",
-        "audio",
-        "file",
         "videoResponse",
         "terminate"
       ],

@@ -1,6 +1,6 @@
 # Open Survey Protocol — version 0, editor's draft
 
-Status: public editor's draft, revision 2026-11-16, licensed under Apache-2.0. No stable
+Status: public editor's draft, revision 2026-11-18, licensed under Apache-2.0. No stable
 release or external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
 a status, not part of the version (see [Versioning](#versioning)).
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
@@ -386,10 +386,16 @@ absent optional string means nothing is shown. A packet MUST carry:
 | Back label | `actions.back_label` | Required when `actions.back` is true |
 | Progress text | `progress.text` | Required whenever the server wants progress shown; otherwise `progress` is absent |
 | Terminal text, including the not-yet-open and closed messages | `terminate.message` | Required |
-| Question and content text | `prompt`, `instructions`, `content`, every `label`, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt`, `alt` | As the catalog requires; otherwise as authored |
+| Authored content, as [content markup](#content-markup) | `content`, `prompt`, `instructions`, and the `label` of every choice, row, column and item | As the catalog requires; otherwise as authored |
+| Other question text | `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` | As the catalog requires; otherwise as authored |
 
 Error bodies carry the rest: the display `message` of every error and of every
 validation entry ([Errors and retry safety](#errors-and-retry-safety)).
+
+Every string in this table and in an error body is plain text, except the authored
+content of the row marked so, which is HTML from the fixed vocabulary of
+[Content markup](#content-markup). Displaying authored content as given means
+rendering that markup, or its text content, under the rules of that section.
 
 The server chooses each label for the screen at hand. A client cannot tell that a
 page is the last one and MUST NOT derive a label from position, `screen_index` or
@@ -410,6 +416,98 @@ failure, a non-JSON response or an unsupported resource kind, are not survey cop
 A client SHOULD signal them without natural-language text of its own where it can;
 their presentation is outside this draft (D07, D08).
 
+## Content markup
+
+Authored content is HTML from a fixed vocabulary. The engine sends meaning and
+discrete formatting, never layout; the client decides appearance. The vocabulary
+can say that a phrase is emphasised, that a line is a heading, or that a picture
+belongs here. It cannot say where anything sits, how large it is or which typeface
+it uses, so the same packet can be presented by clients that look nothing alike.
+
+**Content fields.** These members, and no others, carry content markup:
+
+- `content` of a `present` resource;
+- `prompt` and `instructions` of every resource that has them: `oneOf`, `manyOf`,
+  `orderOf`, `cardSort`, `conjointPick`, `scalar`, `matrix`, `maxdiffPick` and
+  `videoResponse`;
+- the `label` of every choice, row, column and item: each entry of `choices`,
+  `rows`, `cols` and `items`.
+
+Every other string in a packet or an error body is plain text and MUST NOT be parsed
+as markup: the action labels, `progress.text`, `terminate.message`, `leftLabel`,
+`rightLabel`, `noAnswer.label`, `otherSpecify.prompt`, an allocate matrix's `prefix`
+and `suffix`, and the `message` of every error and validation entry. A `<` or `&` in
+one of them is a character to display. `name`, `code`, `page_id`, the tokens and
+`redirect_url` are not displayed at all, and `annotations` are never markup
+([Annotations](#annotations)).
+
+**Vocabulary.** A content field holds an HTML fragment made only of text, character
+references and these elements:
+
+| Elements | Attributes |
+| --- | --- |
+| `p`, `br`, `strong`, `em`, `u`, `s`, `code`, `pre`, `blockquote`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `ul`, `ol`, `li`, `hr` | none |
+| `span` | `style`, holding only `color` and `background-color` declarations |
+| `a` | `href` |
+| `img` | `src`, `alt` |
+| `video`, `audio` | `src`, and the boolean `controls` |
+
+Nothing else is in the vocabulary: no other element, no other attribute on these
+elements, no other declaration in `style`, no comment, no processing instruction
+and no document structure. In particular there is no `script`, `style`, `iframe`,
+`table`, `div`, form control, `class`, `id` or event-handler attribute. Text with no
+element at all is a valid fragment, so a label such as `Blue` is content markup as
+it stands; a literal `&` or `<` in content is written as a character reference
+(`&amp;`, `&lt;`). An `a` carries `href`, and an `img`, `video` or `audio` carries
+`src`. An `img` SHOULD carry `alt`, the text that stands for the picture where it is
+not shown; an empty `alt` marks a picture that adds nothing to the text.
+
+**URLs.** Every `href` and `src` MUST be an absolute `https:` URL with no userinfo.
+The only exception is the one [Terminal redirect](#terminal-redirect) makes for
+`redirect_url`: `http:` to a loopback host (`localhost`, `127.0.0.1`, `[::1]`), which
+a client accepts only when it has been explicitly configured for local development.
+A relative reference and a `javascript:`, `data:`, `file:`, `blob:` or any other
+scheme are outside the vocabulary. Media reaches a client only this way, as a URL
+inside content: no resource kind carries a picture, a recording or a document, and a
+packet never carries the bytes. A content URL MUST NOT contain the session token or
+the link identifier.
+
+**Server.** A server MUST send nothing outside the vocabulary in a content field,
+whatever the authoring source allowed. It MUST escape any respondent-supplied or
+externally supplied text that it places in content, such as an earlier answer piped
+into a prompt or a value taken from a link record, so that the text arrives as
+character data and can never arrive as markup. A server MUST send plain text, not
+markup, in every string that is not a content field.
+
+**Client.** A client MUST NOT execute script from content, by any route: an element,
+an attribute, a URL or a style. It MUST NOT load or navigate to a URL from content
+whose scheme is not `https:`, the loopback `http:` exception apart, and MUST NOT
+repair such a value. It MUST NOT send session credentials when fetching a content
+URL: not the session token, not the link identifier, and no cookie or header that
+carries either. Because the address of the page can hold the link identifier, a
+client SHOULD load content URLs and open links with the referrer policy
+`no-referrer`, and SHOULD open a link the respondent follows without replacing the
+survey. A client loads a content URL only to present it, and follows an `a` only
+when the respondent chooses to; `redirect_url` remains the only URL a client
+navigates to by itself.
+
+A client MAY insert content into its document as markup in two cases: when it has
+checked the content against the vocabulary, dropping or refusing whatever falls
+outside it, or when the content comes from an engine it trusts to keep to the
+vocabulary. Which engines a client trusts is its own configuration, never something
+a packet states. A client that cannot render HTML, or chooses not to, shows the text
+content of the fragment: the character data with the elements removed and the
+character references resolved. A client that renders markup MAY leave out an element
+it cannot present, such as `video` on a text-only surface, and then shows that
+element's text content, or the `alt` of an `img`. How an element looks, including the
+size and placement of media and whether `controls` are drawn, is the client's
+decision. JSON Schema does not express this grammar: [schemas.json](schemas.json)
+types these fields as strings and points here.
+
+The accepted colour syntaxes of `style`, nesting and length limits, permitted media
+types and origins, accessibility requirements beyond `alt`, and text direction are
+not defined by this draft (D08).
+
 ## Typed resources and answers
 
 Preserve JSON string, number and boolean values exactly: `1`, `"1"`, and `true`
@@ -427,13 +525,15 @@ constraints and routing rules need not be disclosed in a packet.
 | `scalar` | scalar; optional repeat, entryTrace, noAnswer | typed scalar or same-type array when repeated; traced text may use `{value,entryTrace}` |
 | `matrix` | rows, cols, matrixAnswer | row-keyed code/null for pickOne; row-keyed code arrays for pickMany; row/column maps for rate and allocate |
 | `maxdiffPick` | items, leftLabel, rightLabel | `{most,least}` with distinct offered codes |
-| `present` | content | none |
-| `image`, `video`, `audio`, `file` | source; optional mimeType, alt | none |
+| `present` | content, as [content markup](#content-markup) | none |
 | `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
 | `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message; optional redirect_url | none |
 
 Input resources may include `prompt` and `instructions`; every resource may include
-`annotations` ([Annotations](#annotations)). Choices contain `value`
+`annotations` ([Annotations](#annotations)). `prompt`, `instructions`, `content` and
+every choice, row, column and item `label` are [content markup](#content-markup);
+there is no resource kind for a picture, a recording or a document, which appear
+only as URLs inside content. Choices contain `value`
 and `label`, optionally `locked`, `exclusive`, and, on `oneOf` and `manyOf` only,
 `otherSpecify` ([Other-specify answers](#other-specify-answers)). These flags
 are not permission to bypass server validation. Complete choice labels must work
@@ -619,16 +719,20 @@ can leave an unused session if its bearer was lost; no create idempotency is def
 
 ## Content and privacy
 
-Clients MUST treat labels, prompts, content, metadata and asset references as untrusted
-data, never code. They MUST use safe text rendering or a separately reviewed sanitizing
-profile. Asset fetching MUST NOT carry session credentials; arbitrary script/data/file
-URLs must not execute. Server policies SHOULD minimize metadata and respondent data,
+Clients MUST treat every string in a packet, and every URL inside content, as
+untrusted data, never code. Authored content is HTML from the fixed vocabulary of
+[Content markup](#content-markup): a client renders it only under the rules of that
+section, executes no script from it, loads no URL from it whose scheme is not
+`https:` (loopback `http:` in local development), and sends no session credentials
+when fetching one. Every other string is plain text and MUST be rendered as text.
+Server policies SHOULD minimize metadata and respondent data,
 protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
 Exact transport limits are deployment policy pending D07, not a fixed limit.
 
-A terminal `redirect_url` is not an asset. It is navigated to, once, under the rules
+A terminal `redirect_url` is not content. It is navigated to, once, under the rules
 of [Terminal redirect](#terminal-redirect), and it is the only URL in a packet that a
-client follows on the respondent's behalf. Because the server puts the destination's
+client navigates to by itself; a URL inside content is loaded for display, or followed
+when the respondent chooses a link. Because the server puts the destination's
 own respondent identifier in it, servers SHOULD keep it out of logs and analytics,
 and it is covered by `Cache-Control: no-store` like the rest of the response.
 
@@ -644,6 +748,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-14 | Major-only versioning: the version is `0` (was the draft identifier `0.1-draft`); receivers ignore unrecognised members instead of rejecting them. |
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
+| 2026-11-18 | Content markup: `content`, `prompt`, `instructions` and choice, row, column and item labels are HTML from a fixed vocabulary, with absolute `https:` URLs; every other string is plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
 
 ## References
 
@@ -691,7 +796,7 @@ delegation design (D06); advertising an endpoint alone is insufficient.
 Clients MUST fetch discovery without session/link credentials and without ambient
 cookies. They MUST reject redirects for discovery and credential-bearing operations
 in this draft. They MUST NOT forward credentials to a redirect target, changed host,
-asset URL, or a newly advertised endpoint before identity/origin checks. Credentials
+content URL, or a newly advertised endpoint before identity/origin checks. Credentials
 MUST NOT be placed in discovery URLs, query strings, logs or analytics.
 
 HTTPS is required. The only exception is explicit local-development configuration

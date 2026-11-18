@@ -2,6 +2,7 @@
 import copy
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 from jsonschema import Draft202012Validator, FormatChecker
@@ -258,6 +259,64 @@ for required_case in ['other-specify-on-orderOf', 'other-specify-on-matrix-row',
 for required_case, code in [('other-specify-required-text-missing', 'required'), ('other-specify-object-for-plain-choice', 'invalid_type'), ('other-specify-trace-not-declared', 'invalid_type')]:
     assert by_id[required_case]['expected']['body']['validation'][0]['code'] == code, required_case
 
+# Content markup: authored content in every fixture stays inside the fixed vocabulary, and its URLs are https.
+PLAIN_ELEMENTS = {'p', 'br', 'strong', 'em', 'u', 's', 'code', 'pre', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'hr'}
+ELEMENT_ATTRIBUTES = {**{tag: set() for tag in PLAIN_ELEMENTS}, 'span': {'style'}, 'a': {'href'}, 'img': {'src', 'alt'}, 'video': {'src', 'controls'}, 'audio': {'src', 'controls'}}
+vocabulary = spec_text.split('## Content markup')[1].split('\n## ')[0]
+assert all(f'`{tag}`' in vocabulary for tag in ELEMENT_ATTRIBUTES if tag not in {'h2', 'h3', 'h4', 'h5'}), 'vocabulary prose'
+def content_url(value):
+    url = urlparse(value)
+    return bool(url.hostname) and url.username is None and value == value.strip() and (url.scheme == 'https' or (url.scheme == 'http' and url.hostname in {'localhost', '127.0.0.1', '::1'}))
+class ContentVocabulary(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.problems, self.seen = [], set()
+    def handle_starttag(self, tag, attrs):
+        self.seen.add(tag)
+        allowed = ELEMENT_ATTRIBUTES.get(tag)
+        if allowed is None: return self.problems.append(tag)
+        for name, value in attrs:
+            if name not in allowed: self.problems.append(f'{tag} {name}')
+            elif name in {'href', 'src'} and not content_url(value or ''): self.problems.append(f'{tag} {name} {value}')
+            elif name == 'style' and not all(re.fullmatch(r'\s*(color|background-color)\s*:\s*[#\w][\w\s#%.,()/-]*', part) and 'url(' not in part for part in (value or '').rstrip('; ').split(';')): self.problems.append(f'style {value}')
+            elif name == 'controls' and value not in (None, '', 'controls'): self.problems.append(f'controls {value}')
+        if tag == 'a' and 'href' not in dict(attrs): self.problems.append('a without href')
+        if tag in {'img', 'video', 'audio'} and 'src' not in dict(attrs): self.problems.append(f'{tag} without src')
+    def handle_startendtag(self, tag, attrs): self.handle_starttag(tag, attrs)
+    def handle_endtag(self, tag):
+        if tag not in ELEMENT_ATTRIBUTES: self.problems.append('/' + tag)
+    def handle_comment(self, data): self.problems.append('comment')
+    def handle_decl(self, decl): self.problems.append('declaration')
+    def handle_pi(self, data): self.problems.append('processing instruction')
+    def unknown_decl(self, data): self.problems.append('declaration')
+def content_problems(value):
+    parser = ContentVocabulary()
+    parser.feed(value); parser.close()
+    return parser.problems, parser.seen
+def content_fields(node):
+    if isinstance(node, dict):
+        if node.get('kind') in resource_kinds:
+            yield from (node[field] for field in ('content', 'prompt', 'instructions') if isinstance(node.get(field), str))
+            for group in ('choices', 'rows', 'cols', 'items'):
+                entries = node.get(group)
+                yield from (entry['label'] for entry in entries if isinstance(entry, dict) and isinstance(entry.get('label'), str)) if isinstance(entries, list) else ()
+        for value in node.values(): yield from content_fields(value)
+    elif isinstance(node, list):
+        for value in node: yield from content_fields(value)
+content_checked = 0
+for path in sorted((ROOT / 'conformance').glob('*.json')):
+    for value in content_fields(read(path)):
+        assert not content_problems(value)[0], (path.name, value, content_problems(value)[0])
+        content_checked += 1
+markup_case = next(c for c in cases if c['id'] == 'resource-present-content-markup')
+assert markup_case['valid'] and set(ELEMENT_ATTRIBUTES) - content_problems(markup_case['value']['content'])[1] <= {'h1', 'h3', 'h4', 'h5', 'h6'}, 'markup fixture must exercise the vocabulary'
+for refused in ['<script>x</script>', '<p onclick="x">x</p>', '<a href="javascript:x">x</a>', '<a href="/relative">x</a>', '<a>x</a>', '<img src="http://media.example/x" alt="x">', '<img src="data:image/png;base64,AAAA" alt="x">',
+                '<span style="position: fixed">x</span>', '<span style="color: red; background-image: url(https://media.example/x)">x</span>', '<span class="x">x</span>', '<div>x</div>', '<table><tr><td>x</td></tr></table>', '<iframe src="https://media.example/x"></iframe>', '<video src="https://media.example/x" autoplay></video>', '<!-- x -->']:
+    assert content_problems(refused)[0], refused
+for removed in ['image', 'video', 'audio', 'file']:
+    assert removed not in SCHEMA['$defs'] and removed not in resource_kinds, removed
+    assert any(c['id'] == 'resource-removed-kind-' + removed and not c['valid'] for c in cases), removed
+
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):
     document = case['document']
@@ -294,5 +353,5 @@ for path in ROOT.rglob('*.md'):
             anchors = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in headings]
             assert fragment in anchors, (path, link)
         links += 1
-print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {links} local links.')
+print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {content_checked} content fields within the markup vocabulary; {links} local links.')
 print('Stateful transcript cases are declarative review evidence, not executed runtime conformance.')

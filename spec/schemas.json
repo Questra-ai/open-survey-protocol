@@ -35,6 +35,7 @@
           "$ref": "#/$defs/Code"
         },
         "label": {
+          "description": "The label of a choice, row, column or item. Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "locked": {
@@ -47,6 +48,7 @@
           "type": "object",
           "properties": {
             "prompt": {
+              "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
               "type": "string"
             },
             "required": {
@@ -86,6 +88,7 @@
           "type": "string"
         },
         "label": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string"
         }
       },
@@ -245,9 +248,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "choices": {
@@ -277,9 +282,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "choices": {
@@ -309,9 +316,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "choices": {
@@ -341,9 +350,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "choices": {
@@ -373,9 +384,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "choices": {
@@ -405,9 +418,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "scalar": {
@@ -450,9 +465,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "rows": {
@@ -493,9 +510,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "items": {
@@ -505,9 +524,11 @@
           }
         },
         "leftLabel": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string"
         },
         "rightLabel": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string"
         },
         "annotations": {
@@ -533,6 +554,7 @@
           "type": "string"
         },
         "content": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "annotations": {
@@ -546,122 +568,6 @@
       ],
       "additionalProperties": false
     },
-    "image": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "const": "image"
-        },
-        "name": {
-          "type": "string"
-        },
-        "source": {
-          "type": "string"
-        },
-        "mimeType": {
-          "type": "string"
-        },
-        "alt": {
-          "type": "string"
-        },
-        "annotations": {
-          "$ref": "#/$defs/Annotations"
-        }
-      },
-      "required": [
-        "kind",
-        "name",
-        "source"
-      ],
-      "additionalProperties": false
-    },
-    "video": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "const": "video"
-        },
-        "name": {
-          "type": "string"
-        },
-        "source": {
-          "type": "string"
-        },
-        "mimeType": {
-          "type": "string"
-        },
-        "alt": {
-          "type": "string"
-        },
-        "annotations": {
-          "$ref": "#/$defs/Annotations"
-        }
-      },
-      "required": [
-        "kind",
-        "name",
-        "source"
-      ],
-      "additionalProperties": false
-    },
-    "audio": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "const": "audio"
-        },
-        "name": {
-          "type": "string"
-        },
-        "source": {
-          "type": "string"
-        },
-        "mimeType": {
-          "type": "string"
-        },
-        "alt": {
-          "type": "string"
-        },
-        "annotations": {
-          "$ref": "#/$defs/Annotations"
-        }
-      },
-      "required": [
-        "kind",
-        "name",
-        "source"
-      ],
-      "additionalProperties": false
-    },
-    "file": {
-      "type": "object",
-      "properties": {
-        "kind": {
-          "const": "file"
-        },
-        "name": {
-          "type": "string"
-        },
-        "source": {
-          "type": "string"
-        },
-        "mimeType": {
-          "type": "string"
-        },
-        "alt": {
-          "type": "string"
-        },
-        "annotations": {
-          "$ref": "#/$defs/Annotations"
-        }
-      },
-      "required": [
-        "kind",
-        "name",
-        "source"
-      ],
-      "additionalProperties": false
-    },
     "videoResponse": {
       "type": "object",
       "properties": {
@@ -672,9 +578,11 @@
           "type": "string"
         },
         "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
           "type": "string"
         },
         "annotations": {
@@ -709,6 +617,7 @@
           ]
         },
         "message": {
+          "description": "Plain text, not content markup (osp.md, Content markup): displayed as given, never parsed as HTML.",
           "type": "string",
           "minLength": 1
         },
@@ -762,18 +671,6 @@
         },
         {
           "$ref": "#/$defs/present"
-        },
-        {
-          "$ref": "#/$defs/image"
-        },
-        {
-          "$ref": "#/$defs/video"
-        },
-        {
-          "$ref": "#/$defs/audio"
-        },
-        {
-          "$ref": "#/$defs/file"
         },
         {
           "$ref": "#/$defs/videoResponse"
@@ -1557,10 +1454,6 @@
                     "matrix",
                     "maxdiffPick",
                     "present",
-                    "image",
-                    "video",
-                    "audio",
-                    "file",
                     "videoResponse",
                     "terminate"
                   ]

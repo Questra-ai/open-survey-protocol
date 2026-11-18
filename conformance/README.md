@@ -19,7 +19,7 @@ sender profile and accepted by the receiver profile (the same schemas without cl
 examples, the standard parameter names, the error code registry, that no fixture needs
 client-supplied copy (action labels, terminal text, error code and message), that the
 annotated example still renders canonically with its annotations removed, that every `redirect_url` sits on a terminal
-packet, is absolute `https:` (or loopback `http:`) and carries no credential, that only `oneOf` and `manyOf` choices may declare `otherSpecify` and that the other-specify transcripts use the validation codes the specification names, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
+packet, is absolute `https:` (or loopback `http:`) and carries no credential, that the authored content of every fixture stays inside the [content markup](../spec/osp.md#content-markup) vocabulary with `https:` URLs and that the removed media resource kinds are refused, that only `oneOf` and `manyOf` choices may declare `otherSpecify` and that the other-specify transcripts use the validation codes the specification names, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
 and local Markdown links. It performs no network calls after dependency installation.
 External links are not periodically checked. Standard schema tools cannot validate
 membership, per-screen answer requirements, atomic transitions or crash recovery.
