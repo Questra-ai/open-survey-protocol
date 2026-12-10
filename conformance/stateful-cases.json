@@ -2256,6 +2256,46 @@
     }
   },
   {
+    "id": "time-null",
+    "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision, and is optional",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Woke": null
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Woke",
+            "code": "invalid_type",
+            "message": "Please enter the time in hours and minutes."
+          }
+        ]
+      },
+      "assertions": [
+        "A top-level null is not an answer to a time, even an optional one; a question left unanswered is sent by omission",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
     "id": "time-out-of-range",
     "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision; the server allows no time before 04:00, a bound the packet does not disclose",
     "request": {
@@ -2604,6 +2644,46 @@
     }
   },
   {
+    "id": "text-grid-null",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email, and is optional",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": null
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "invalid_type",
+            "message": "Please enter text in the boxes."
+          }
+        ]
+      },
+      "assertions": [
+        "A cell may be null but the answer may not; a question left unanswered is sent by omission",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
     "id": "text-grid-required-cell-blank",
     "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email; the server needs text in both cells of row first",
     "request": {
@@ -2944,6 +3024,46 @@
       },
       "assertions": [
         "null is valid against no output schema",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-null",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture, and is optional",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": null
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "A top-level null is not an object of outputs; a question left unanswered is sent by omission",
         "Screen and answers unchanged"
       ]
     }
@@ -3324,7 +3444,7 @@
   },
   {
     "id": "custom-client-missing-component",
-    "given": "A client receives the resource-custom fixture and provides no component named example/heatmap-click, or one that records other outputs",
+    "given": "A client receives the resource-custom fixture and provides no component named example/heatmap-click",
     "assertions": [
       "Client reports an unsupported capability before submission, without text of its own",
       "Client does not present a substitute, such as another component, a text box or an annotation-chosen widget",
@@ -3332,11 +3452,126 @@
     ]
   },
   {
+    "id": "custom-client-outputs-differ",
+    "given": "A client receives the resource-custom fixture and provides example/heatmap-click declared with the fixture's outputs, except that count is declared as {\"type\":\"integer\"}, without its minimum and maximum",
+    "declared_outputs": {
+      "count": {
+        "type": "integer"
+      },
+      "regions": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxItems": 3
+      },
+      "clicks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      "input": {
+        "type": "string",
+        "enum": [
+          "mouse",
+          "touch",
+          "keyboard"
+        ]
+      }
+    },
+    "assertions": [
+      "The declared outputs do not match: count's schema is not equal to the resource's, although it is only looser",
+      "Client reports an unsupported capability before submission, without text of its own, exactly as for a missing component",
+      "Client does not present the component anyway, skip Q5 or submit a fabricated answer"
+    ]
+  },
+  {
+    "id": "custom-client-outputs-match-in-any-member-order",
+    "given": "A client receives the resource-custom fixture and provides example/heatmap-click declared with the fixture's outputs, with the outputs and the members of each output schema in another order and count's maximum written as 3.0",
+    "declared_outputs": {
+      "input": {
+        "enum": [
+          "mouse",
+          "touch",
+          "keyboard"
+        ],
+        "type": "string"
+      },
+      "clicks": {
+        "items": {
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "y": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "x": {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "regions": {
+        "maxItems": 3,
+        "items": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "count": {
+        "maximum": 3.0,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "assertions": [
+      "The declared outputs match: objects are equal in any member order and numbers by value",
+      "Client presents Q5 with the component"
+    ]
+  },
+  {
+    "id": "custom-client-answer-check-fails",
+    "given": "A client presents the resource-custom fixture with a component whose declared outputs match; the client checks answers against the outputs, and the component records count 4",
+    "assertions": [
+      "The failed check of one answer does not make Q5 unsupported and does not stop the submission",
+      "Client submits the outputs as the component recorded them, without text of its own",
+      "Client shows the message of the out_of_range validation entry the server returns beside Q5"
+    ]
+  },
+  {
     "id": "custom-client-props-are-data",
     "given": "A client presents the resource-custom fixture; its props hold a picture URL, numbers, a list, a boolean and null",
     "assertions": [
       "Client gives the props to the component as JSON values, unchanged",
-      "No prop is executed, evaluated or parsed as markup; a prop shown to the respondent is shown as plain text",
+      "No prop is executed, evaluated or parsed as markup, and none is shown to the respondent as text",
+      "The component shows no text of its own; the only wording shown with Q5 is its prompt and instructions",
       "Fetching the picture sends neither the session token nor the link identifier, nor a cookie or header carrying either",
       "Client submits exactly the outputs the component records, without adding, dropping, renaming or converting any"
     ]

@@ -69,7 +69,7 @@
             }
           ],
           "showGrid": false,
-          "caption": null
+          "startRegion": null
         },
         "outputs": {
           "count": {

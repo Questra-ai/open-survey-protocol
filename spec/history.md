@@ -118,17 +118,33 @@ holding exactly the declared outputs, valid against one schema built from them, 
 each failing keyword maps to an existing validation code (`CustomAnswer`). A
 `custom` resource has no fallback presentation: a client without the component
 reports an unsupported capability, and a front end declares the components it
-provides through Open Survey Client Discovery. `time` and `textGrid` take one
-`noAnswer` for the whole question, as `scalar` does, and no new validation code is
-added. A time as a new `scalar` type was rejected because `precision` belongs to the
-resource and the answer form differs from a date's; a text mode of `matrix` was
-rejected because a text grid may have no columns and its cells are text, not codes;
-and wrapping a custom answer in an envelope was rejected because the outputs object
-is what a component author writes and what an off-the-shelf validator checks.
-Because a custom answer can be any object, the undiscriminated `Answer` union now
-admits any JSON object (D10). Additive: a client written earlier treats the new
-kinds as unknown kinds. This decides the `time` answer format and the blank cell
-of a text grid within D05.
+provides through Open Survey Client Discovery. A component matches a resource only
+when its declared outputs are equal to the resource's as JSON Schema compares
+instances, so that a client and a tool that checks a survey before it is fielded
+reach the same verdict; a subset relation was rejected because it is harder to
+compute alike everywhere, and a looser or stricter declaration is therefore a
+mismatch. A client may check an answer against the outputs, but a failed check
+neither stops the submission nor makes the resource unsupported: the server's
+validation entry supplies the message. A component shows no text of its own and no
+prop as text, as Open Survey Language already asks of props, so every word a
+respondent reads stays localized; an exception to the human-readable-strings rule for
+component text was rejected because it would show untranslated wording. `time` and
+`textGrid` take one `noAnswer` for the whole question, as `scalar` does, and a
+`time` no-answer code never has the form of a time, which the sender profile
+enforces. A top-level `null` answer to any of the three kinds is `invalid_type`,
+and a question left unanswered is sent by omission. No new validation code is
+added; `out_of_range` now covers a time bound as well. A time as a new `scalar`
+type was rejected because `precision` belongs to the resource and the answer form
+differs from a date's; a text mode of `matrix` was rejected because a text grid may
+have no columns and its cells are text, not codes; and wrapping a custom answer in
+an envelope was rejected because the outputs object is what a component author
+writes and what an off-the-shelf validator checks. Because a custom answer can be
+any object, the undiscriminated `Answer` union now admits any JSON object (D10), so
+the sender profile accepts any object as an answer inside an advance request, and a
+forward-compatibility case for an answer is checked against the answer's own shape.
+Additive: a client written earlier treats the new kinds as unknown kinds. This
+decides, within D05, the `time` answer format, the blank cell of a text grid, and a
+`null` answer to the three kinds.
 
 ## Scope of the catalog
 

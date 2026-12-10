@@ -75,6 +75,17 @@ for case in forward:
     tolerant = Draft202012Validator({**RECEIVER, '$ref': '#/$defs/' + case['schema']}, format_checker=FormatChecker())
     errors = list(tolerant.iter_errors(case['value']))
     assert not errors, (case['id'], [e.message for e in errors])
+# A case for an answer targets its own answer shape, such as OtherSpecifyAnswer, and not
+# AdvanceRequest: the Answer union admits any object, because a custom answer can be one
+# (CustomAnswer, D10), so inside a request the strict profile accepts an object answer
+# whatever its members (osp.md, Typed resources and answers). If the union is ever tied
+# to the resource's kind, this fails, and such a case should target the request again.
+answer_shapes = {ref['$ref'].split('/')[-1] for ref in SCHEMA['$defs']['Answer']['anyOf'] if '$ref' in ref}
+answer_forward = [case for case in forward if case['schema'] in answer_shapes]
+assert answer_forward, 'an answer needs a forward-compatibility case'
+for case in answer_forward:
+    request = {'screen_token': 'example-screen', 'answers': {'Q': case['value']}}
+    assert Draft202012Validator({**SCHEMA, '$ref': '#/$defs/AdvanceRequest'}).is_valid(request), (case['id'], 'target AdvanceRequest again')
 # The version is the major version only: a JSON integer, never a string or a fraction.
 version = SCHEMA['$defs']['Discovery']['properties']['versions']['items']['properties']['osp_version']
 assert version['type'] == 'integer' and version['minimum'] == 0
@@ -336,6 +347,9 @@ TIME_LIKE = r'[0-9]{2}(:[0-9]{2}){0,2}'  # the form a no-answer code may not hav
 PRECISION_PARTS = {'hour': 1, 'minute': 2, 'second': 3}
 assert SCHEMA['$defs']['TimeAnswer']['pattern'] == '^' + TIME_FORM + '$'
 assert SCHEMA['$defs']['time']['properties']['precision']['enum'] == list(PRECISION_PARTS)
+# The sender profile refuses a time no-answer code of that form, as the specification says.
+time_no_answer = SCHEMA['$defs']['time']['properties']['noAnswer']['allOf']
+assert time_no_answer == [{'$ref': '#/$defs/NoAnswer'}, {'properties': {'code': {'not': {'pattern': '^' + TIME_LIKE + '$'}}}}], time_no_answer
 # A custom answer is valid against one schema built from the resource's outputs. A shape
 # rule failing is invalid_type; otherwise the failing keyword names the code.
 SHAPE_KEYWORDS = {'type', 'required', 'additionalProperties'}
@@ -406,14 +420,14 @@ ANSWER_CODES = {'time': time_codes, 'textGrid': text_grid_codes, 'custom': custo
 NEW_KIND_TRANSCRIPTS = {
     'time-accepted': ('resource-time', None), 'time-no-answer-code': ('resource-time-second-noAnswer', None),
     'time-wrong-precision': ('resource-time', None), 'time-locale-format': ('resource-time', None),
-    'time-not-a-string': ('resource-time', None), 'time-out-of-range': ('resource-time', 'out_of_range'),
+    'time-not-a-string': ('resource-time', None), 'time-null': ('resource-time', None), 'time-out-of-range': ('resource-time', 'out_of_range'),
     'text-grid-accepted': ('resource-textGrid', None), 'text-grid-rows-only-accepted': ('resource-textGrid-rows-only', None),
     'text-grid-no-answer': ('resource-textGrid-rows-only', None), 'text-grid-unknown-column': ('resource-textGrid', None),
-    'text-grid-cell-not-text': ('resource-textGrid', None), 'text-grid-object-for-cell': ('resource-textGrid-rows-only', None),
+    'text-grid-cell-not-text': ('resource-textGrid', None), 'text-grid-object-for-cell': ('resource-textGrid-rows-only', None), 'text-grid-null': ('resource-textGrid', None),
     'text-grid-required-cell-blank': ('resource-textGrid', 'required'),
     'custom-outputs-accepted': ('resource-custom', None), 'custom-output-missing': ('resource-custom', None),
     'custom-undeclared-output': ('resource-custom', None), 'custom-output-wrong-type': ('resource-custom', None),
-    'custom-output-null': ('resource-custom', None), 'custom-nested-required-missing': ('resource-custom', None),
+    'custom-output-null': ('resource-custom', None), 'custom-null': ('resource-custom', None), 'custom-nested-required-missing': ('resource-custom', None),
     'custom-output-out-of-range': ('resource-custom', None), 'custom-output-too-many': ('resource-custom', None),
     'custom-output-not-in-enum': ('resource-custom', None), 'custom-several-failures': ('resource-custom', None),
     'custom-no-answer': ('resource-custom', 'required'), 'custom-server-rule': ('resource-custom', 'constraint_failed'),
@@ -436,12 +450,33 @@ for transcript_id, (fixture, rule) in NEW_KIND_TRANSCRIPTS.items():
     codes_seen[resource['kind']].add(entry['code'])
 assert codes_seen == {'time': {'invalid_type', 'invalid_format', 'out_of_range'}, 'textGrid': {'invalid_type', 'invalid_choice', 'required'},
                       'custom': {'invalid_type', 'out_of_range', 'too_many', 'invalid_choice', 'required', 'constraint_failed'}}, codes_seen
-for required_case in ['time-missing-precision', 'scalar-type-time', 'text-grid-empty-cols', 'other-specify-on-textGrid-row', 'custom-missing-component',
+for required_case in ['time-missing-precision', 'scalar-type-time', 'time-no-answer-code-is-a-time', 'time-no-answer-code-is-an-hour',
+                      'time-no-answer-code-has-time-form', 'text-grid-empty-cols', 'other-specify-on-textGrid-row', 'custom-missing-component',
                       'custom-component-white-space', 'custom-empty-outputs', 'custom-output-outside-subset', 'output-schema-pattern',
                       'output-schema-minimum-on-string', 'time-answer-zone', 'time-answer-24', 'text-grid-answer-mixed-forms', 'custom-answer-empty']:
     assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
-for required_case in ['custom-client-missing-component', 'custom-client-props-are-data']:
+for required_case in ['custom-client-missing-component', 'custom-client-outputs-differ', 'custom-client-outputs-match-in-any-member-order',
+                      'custom-client-answer-check-fails', 'custom-client-props-are-data']:
     assert required_case in by_id, required_case
+# A component's declared outputs match a resource's when they are equal as JSON Schema
+# compares instances: objects in any member order, arrays in order, numbers by value,
+# and a boolean never equal to a number.
+def json_equal(a, b):
+    if isinstance(a, bool) or isinstance(b, bool): return type(a) is type(b) and a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)): return a == b
+    if isinstance(a, dict) and isinstance(b, dict): return a.keys() == b.keys() and all(json_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list): return len(a) == len(b) and all(json_equal(x, y) for x, y in zip(a, b))
+    return type(a) is type(b) and a == b
+assert json_equal({'a': [1, {'b': 2.0}]}, {'a': [1.0, {'b': 2}]}) and not json_equal([1, 2], [2, 1]) and not json_equal(True, 1) and not json_equal({'a': 1}, {'a': 1, 'b': 1})
+for case_id, matches in [('custom-client-outputs-differ', False), ('custom-client-outputs-match-in-any-member-order', True)]:
+    declared = by_id[case_id]['declared_outputs']
+    check_output_schema(outputs_schema(declared), case_id)
+    assert 'resource-custom' in by_id[case_id]['given'], case_id
+    assert json_equal(declared, by_case_id['resource-custom']['value']['outputs']) == matches, case_id
+# A top-level null is never an answer to these kinds: it is invalid_type, even for an optional question.
+for transcript_id in ['time-null', 'text-grid-null', 'custom-null']:
+    assert list(by_id[transcript_id]['request']['body']['answers'].values()) == [None], transcript_id
+    assert by_id[transcript_id]['expected']['body']['validation'][0]['code'] == 'invalid_type', transcript_id
 
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):

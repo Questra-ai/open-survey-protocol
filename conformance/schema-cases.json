@@ -1351,7 +1351,7 @@
           }
         ],
         "showGrid": false,
-        "caption": null
+        "startRegion": null
       },
       "outputs": {
         "count": {
@@ -1910,6 +1910,66 @@
       "repeat": {
         "min": 1,
         "max": 3
+      }
+    }
+  },
+  {
+    "id": "resource-time-noAnswer-three-digits",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "time",
+      "name": "Bed",
+      "prompt": "What time did you go to bed last night?",
+      "precision": "minute",
+      "noAnswer": {
+        "code": "999",
+        "label": "I would rather not say"
+      }
+    }
+  },
+  {
+    "id": "time-no-answer-code-is-a-time",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?",
+      "precision": "minute",
+      "noAnswer": {
+        "code": "07:30",
+        "label": "I do not know"
+      }
+    }
+  },
+  {
+    "id": "time-no-answer-code-is-an-hour",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Lunch",
+      "prompt": "Around what hour do you usually have lunch?",
+      "precision": "hour",
+      "noAnswer": {
+        "code": "99",
+        "label": "I do not know"
+      }
+    }
+  },
+  {
+    "id": "time-no-answer-code-has-time-form",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Finish",
+      "prompt": "At what time did you cross the finish line?",
+      "precision": "second",
+      "noAnswer": {
+        "code": "99:99:99",
+        "label": "I do not know"
       }
     }
   },

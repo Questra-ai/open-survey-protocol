@@ -629,7 +629,21 @@
           ]
         },
         "noAnswer": {
-          "$ref": "#/$defs/NoAnswer"
+          "description": "As on a scalar, except that its code never has the form of a time at any precision: two digits, optionally followed by one or two `:`-separated pairs of digits.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/NoAnswer"
+            },
+            {
+              "properties": {
+                "code": {
+                  "not": {
+                    "pattern": "^[0-9]{2}(:[0-9]{2}){0,2}$"
+                  }
+                }
+              }
+            }
+          ]
         },
         "annotations": {
           "$ref": "#/$defs/Annotations"
@@ -829,7 +843,7 @@
       "additionalProperties": false
     },
     "custom": {
-      "description": "A question presented by a component the client provides and this protocol does not define. The answer is an object holding exactly the declared outputs, each valid against its output schema (osp.md, Custom resources). A client without the component treats the resource as an unsupported capability; there is no fallback presentation.",
+      "description": "A question presented by a component the client provides and this protocol does not define. The answer is an object holding exactly the declared outputs, each valid against its output schema (osp.md, Custom resources). A client without the component, or whose component is declared with outputs not equal to these, treats the resource as an unsupported capability; there is no fallback presentation. The component shows no text of its own.",
       "type": "object",
       "properties": {
         "kind": {
