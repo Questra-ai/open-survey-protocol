@@ -145,7 +145,13 @@ neither stops the submission nor makes the resource unsupported: the server's
 validation entry supplies the message. A component shows no text of its own and no
 prop as text, as Open Survey Language already asks of props, so every word a
 respondent reads stays localized; an exception to the human-readable-strings rule
-for component text was rejected because it would show untranslated wording. `time`
+for component text was rejected because it would show untranslated wording. A URL
+in a prop, such as a picture's, is held to the client's scheme rule for content
+URLs: the component loads or navigates to one only when it is an absolute `https:`
+URL, loopback `http:` apart, and never repairs one. A rule on the server alone, that
+such a URL should be `https:`, was rejected as the only rule because a server does
+not interpret props and cannot enforce it, so a cleartext or `data:` URL that a
+client refuses in a prompt would be loaded from a prop. `time`
 and `textGrid` take one `noAnswer` for the whole question, as `scalar` does, and a
 `time` no-answer code never has the form of a time, which the sender profile
 enforces. A top-level `null` answer to any of the three kinds is `invalid_type`, and

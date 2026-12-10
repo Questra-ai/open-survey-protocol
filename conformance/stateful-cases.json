@@ -3845,11 +3845,12 @@
   },
   {
     "id": "custom-client-props-are-data",
-    "given": "A client presents the resource-custom fixture with a component whose declared outputs match and whose props schema, if it declares one, the fixture's props fit; its props hold a picture URL, numbers, a list, a boolean and null",
+    "given": "A client presents the resource-custom fixture with a component whose declared outputs match and whose props schema, if it declares one, the fixture's props fit; its props hold an absolute https: picture URL, numbers, a list, a boolean and null",
     "assertions": [
       "Client gives the props to the component as JSON values, unchanged",
       "No prop is executed, evaluated or parsed as markup, and none is shown to the respondent as text",
       "The component shows no text of its own; the only wording shown with Q5 is its prompt and instructions",
+      "The component loads the picture only because its URL is an absolute https: URL; it neither loads nor navigates to a URL from a prop that is not, such as http: to a host that is not loopback, data:, javascript: or a relative reference, and does not repair one, as by rewriting http: to https:",
       "Fetching the picture sends neither the session token nor the link identifier, nor a cookie or header carrying either",
       "Client submits exactly the outputs the component records, without adding, dropping, renaming or converting any"
     ]

@@ -495,10 +495,11 @@ The only exception is the one [Terminal redirect](#terminal-redirect) makes for
 `redirect_url`: `http:` to a loopback host (`localhost`, `127.0.0.1`, `[::1]`), which
 a client accepts only when it has been explicitly configured for local development.
 A relative reference and a `javascript:`, `data:`, `file:`, `blob:` or any other
-scheme are outside the vocabulary. Media reaches a client only this way, as a URL
-inside content: no resource kind carries a picture, a recording or a document, and a
-packet never carries the bytes. A content URL MUST NOT contain the session token or
-the link identifier.
+scheme are outside the vocabulary. Media reaches a client only as a URL: inside
+content, or in a prop of a `custom` resource, which its component loads under the
+same scheme rule ([Custom resources](#custom-resources)). No resource kind carries a
+picture, a recording or a document, and a packet never carries the bytes. A content
+URL MUST NOT contain the session token or the link identifier.
 
 **Server.** A server MUST send nothing outside the vocabulary in a content field,
 whatever the authoring source allowed. It MUST escape any respondent-supplied or
@@ -899,9 +900,16 @@ A server sends only the values of the props, evaluated for the session, never ho
 they were computed. Props reach every respondent's client, so authors MUST NOT pass
 secrets, hidden variables or routing logic through them, and a server MUST NOT put
 the session token or the link identifier in them. A URL in a prop SHOULD be an
-absolute `https:` URL (loopback `http:` in local development), and a client MUST NOT
-send session credentials, neither the session token nor the link identifier nor a
-cookie or header that carries either, when it or its component fetches one.
+absolute `https:` URL (loopback `http:` in local development). A server does not
+interpret props and so cannot hold a prop to that, and only the component knows
+which prop is a URL, so the component is bound as a client is by content: it MUST
+NOT load or navigate to a URL taken from a prop unless the URL is absolute and its
+scheme is `https:`, the loopback `http:` exception of [Content markup](#content-markup)
+apart, and MUST NOT repair such a value. A cleartext, `data:`, `javascript:` or
+relative URL in a prop is therefore never loaded, however the prop was computed,
+just as the same URL in a prompt would not be. A client MUST NOT send session
+credentials, neither the session token nor the link identifier nor a cookie or
+header that carries either, when it or its component fetches a URL from a prop.
 
 ## Annotations
 
@@ -1021,6 +1029,8 @@ untrusted data, never code. Authored content is HTML from the fixed vocabulary o
 section, executes no script from it, loads no URL from it whose scheme is not
 `https:` (loopback `http:` in local development), and sends no session credentials
 when fetching one. Every other string is plain text and MUST be rendered as text.
+A component holds a URL in the props of a `custom` resource to the same scheme and
+credential rules as a content URL ([Custom resources](#custom-resources)).
 Server policies SHOULD minimize metadata and respondent data,
 protect bearer storage, restrict CORS to intended origins, and apply request/rate limits.
 Exact transport limits are deployment policy pending D07, not a fixed limit.
@@ -1045,7 +1055,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
 | 2026-11-18 | Content markup: `content`, `prompt`, `instructions`, choice, row, column and item labels, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message` are HTML from a fixed vocabulary, with absolute `https:` URLs; action labels, progress text, matrix `prefix` and `suffix` and error messages are plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
-| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal to the outputs as received, unrecognised members included; props that the component's declared props schema does not accept make the resource an unsupported capability; output names are non-empty; a `custom` answer is closed at its top level, outside the rule that a receiver ignores members it does not recognise; a text grid whose every cell is blank is no answer, sent by omission, once its keys and cells pass the membership and shape rules, which come first; a blank text grid cell is kept as `null`; `otherSpecify` is not declared on a `textGrid` row or column; a component shows no text of its own and no prop as text. Additive: a client written earlier treats the new kinds as unknown kinds. |
+| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal to the outputs as received, unrecognised members included; props that the component's declared props schema does not accept make the resource an unsupported capability; output names are non-empty; a `custom` answer is closed at its top level, outside the rule that a receiver ignores members it does not recognise; a text grid whose every cell is blank is no answer, sent by omission, once its keys and cells pass the membership and shape rules, which come first; a blank text grid cell is kept as `null`; `otherSpecify` is not declared on a `textGrid` row or column; a component shows no text of its own and no prop as text; a component loads or navigates to a URL from a prop only when it is an absolute `https:` URL (loopback `http:` in local development) and never repairs one, as a client does for a content URL. Additive: a client written earlier treats the new kinds as unknown kinds. |
 
 ## References
 

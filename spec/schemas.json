@@ -866,7 +866,7 @@
           "pattern": "^\\S+$"
         },
         "props": {
-          "description": "What the component is given: any JSON values, evaluated by the server for this session. Open contents, like annotations. Data, never code or markup, never displayed as text and never localized. Absent means {}. Presented only when they fit the props schema the component is declared with, which only the client can check for each session.",
+          "description": "What the component is given: any JSON values, evaluated by the server for this session. Open contents, like annotations. Data, never code or markup, never displayed as text and never localized. A URL in a prop is loaded or navigated to only when it is an absolute https: URL (loopback http: in local development), never repaired and never fetched with session credentials. Absent means {}. Presented only when they fit the props schema the component is declared with, which only the client can check for each session.",
           "type": "object"
         },
         "outputs": {

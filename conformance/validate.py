@@ -381,6 +381,12 @@ def resources_of(node):
         for value in node.values(): yield from resources_of(value)
     elif isinstance(node, list):
         for value in node: yield from resources_of(value)
+def strings_of(node):
+    if isinstance(node, str): yield node
+    elif isinstance(node, dict):
+        for value in node.values(): yield from strings_of(value)
+    elif isinstance(node, list):
+        for value in node: yield from strings_of(value)
 positives = [c['value'] for c in cases if c['valid']] + [read(ROOT / 'conformance' / f) for f, _ in examples] + forward + transcripts
 seen_kinds = set()
 for resource in (r for node in positives for r in resources_of(node)):
@@ -391,6 +397,11 @@ for resource in (r for node in positives for r in resources_of(node)):
         Draft202012Validator.check_schema(outputs_schema(resource['outputs']))
         for name, schema in resource['outputs'].items():
             check_output_schema(schema, (resource['name'], name))
+        # A URL in a prop is held to the scheme rule for content URLs, so every prop
+        # value in a fixture that names a scheme is one a component may load.
+        for value in strings_of(resource.get('props', {})):
+            if re.match(r'[A-Za-z][A-Za-z0-9+.-]*:', value):
+                assert content_url(value), (resource['name'], 'prop URL', value)
 assert seen_kinds == set(NEW_KINDS), seen_kinds
 def has_no_answer(resource, answer):
     return 'noAnswer' in resource and answer == resource['noAnswer']['code']
@@ -517,6 +528,19 @@ Draft202012Validator.check_schema(declared_props)
 assert 'resource-custom' in props_case['given'], props_case['id']
 assert [list(error.absolute_path) for error in Draft202012Validator(declared_props).iter_errors(fixture_props)] == [['startRegion']], props_case['id']
 assert Draft202012Validator(declared_props).is_valid({**fixture_props, 'startRegion': 'brand-a'}), props_case['id']
+# A server does not interpret props, so the component is bound by the client's scheme
+# rule for content URLs: it loads or navigates to a URL from a prop only when it is an
+# absolute https: URL (loopback http: apart) and never repairs one. The props-are-data
+# transcript holds it to that, with a fixture picture URL that keeps the rule.
+custom_section = prose(spec_text.split('### Custom resources')[1].split('\n## ')[0])
+assert ('MUST NOT load or navigate to a URL taken from a prop unless the URL is absolute and its scheme is `https:`, '
+        'the loopback `http:` exception of [Content markup](#content-markup) apart, and MUST NOT repair such a value') in custom_section
+assert 'when it or its component fetches a URL from a prop' in custom_section
+props_are_data = by_id['custom-client-props-are-data']
+assert 'resource-custom' in props_are_data['given'] and content_url(fixture_props['image']), props_are_data['id']
+assert any(all(term in line for term in ('https:', 'loopback', 'data:', 'javascript:', 'relative', 'navigates', 'repair'))
+           for line in props_are_data['assertions']), props_are_data['id']
+assert 'Custom resources' in prose(spec_text.split('## Content and privacy')[1].split('\n## ')[0])
 # Output names are non-empty; a member name inside a nested properties may be any string.
 assert SCHEMA['$defs']['custom']['properties']['outputs']['propertyNames'] == {'minLength': 1}
 assert 'each output name, a non-empty string' in spec_text.split('### Custom resources')[1].split('\n## ')[0]
