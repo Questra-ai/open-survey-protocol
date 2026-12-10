@@ -1221,6 +1221,431 @@
     }
   },
   {
+    "id": "resource-time",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?",
+      "precision": "minute"
+    }
+  },
+  {
+    "id": "resource-time-hour",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "time",
+      "name": "Lunch",
+      "prompt": "Around what hour do you usually have lunch?",
+      "instructions": "Pick the hour it starts.",
+      "precision": "hour"
+    }
+  },
+  {
+    "id": "resource-time-second-noAnswer",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "time",
+      "name": "Finish",
+      "prompt": "At what time did you cross the finish line?",
+      "precision": "second",
+      "noAnswer": {
+        "code": "dk",
+        "label": "I do <em>not</em> know"
+      }
+    }
+  },
+  {
+    "id": "resource-textGrid",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "textGrid",
+      "name": "Contacts",
+      "prompt": "Who would you ask for advice?",
+      "rows": [
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "second",
+          "label": "Second"
+        }
+      ],
+      "cols": [
+        {
+          "value": "name",
+          "label": "Name"
+        },
+        {
+          "value": "email",
+          "label": "Email"
+        }
+      ]
+    }
+  },
+  {
+    "id": "resource-textGrid-rows-only",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "textGrid",
+      "name": "Ideas",
+      "prompt": "What would make the park better?",
+      "instructions": "Write one idea in each box.",
+      "rows": [
+        {
+          "value": "idea1",
+          "label": "Idea 1"
+        },
+        {
+          "value": "idea2",
+          "label": "Idea 2"
+        },
+        {
+          "value": "idea3",
+          "label": "Idea 3"
+        }
+      ],
+      "noAnswer": {
+        "code": "none",
+        "label": "I have <strong>no</strong> ideas"
+      }
+    }
+  },
+  {
+    "id": "resource-custom",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "custom",
+      "name": "Q5",
+      "prompt": "Click on up to <strong>three</strong> products that catch your eye.",
+      "instructions": "Take your time. There are no right or wrong answers.",
+      "component": "example/heatmap-click",
+      "props": {
+        "image": "https://media.example/shelf-full.png",
+        "maxClicks": 3,
+        "regions": [
+          {
+            "id": "brand-a",
+            "box": [
+              0.1,
+              0.2,
+              0.3,
+              0.4
+            ]
+          },
+          {
+            "id": "brand-b",
+            "box": [
+              0.5,
+              0.2,
+              0.3,
+              0.4
+            ]
+          }
+        ],
+        "showGrid": false,
+        "startRegion": null
+      },
+      "outputs": {
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 3
+        },
+        "clicks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ]
+          }
+        },
+        "input": {
+          "type": "string",
+          "enum": [
+            "mouse",
+            "touch",
+            "keyboard"
+          ]
+        }
+      },
+      "annotations": {
+        "ui/size": "wide"
+      }
+    }
+  },
+  {
+    "id": "resource-custom-minimal",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  {
+    "id": "output-schema-loose",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "array"
+    }
+  },
+  {
+    "id": "output-schema-string",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "string",
+      "enum": [
+        "a",
+        "b"
+      ],
+      "minLength": 1,
+      "maxLength": 8
+    }
+  },
+  {
+    "id": "output-schema-integer",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        3
+      ],
+      "minimum": 1,
+      "maximum": 3
+    }
+  },
+  {
+    "id": "output-schema-number",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "number",
+      "minimum": -1.5,
+      "maximum": 1.5
+    }
+  },
+  {
+    "id": "output-schema-boolean",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "boolean"
+    }
+  },
+  {
+    "id": "output-schema-object-loose",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "object"
+    }
+  },
+  {
+    "id": "output-schema-nested",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "x"
+        ]
+      }
+    }
+  },
+  {
+    "id": "output-schema-nested-empty-name",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "object",
+      "properties": {
+        "": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
+    "id": "answer-TimeAnswer-hour",
+    "schema": "TimeAnswer",
+    "valid": true,
+    "value": "07"
+  },
+  {
+    "id": "answer-TimeAnswer-minute",
+    "schema": "TimeAnswer",
+    "valid": true,
+    "value": "07:30"
+  },
+  {
+    "id": "answer-TimeAnswer-second",
+    "schema": "TimeAnswer",
+    "valid": true,
+    "value": "23:59:59"
+  },
+  {
+    "id": "answer-TimeAnswer-midnight",
+    "schema": "TimeAnswer",
+    "valid": true,
+    "value": "00:00"
+  },
+  {
+    "id": "answer-TextGridAnswer",
+    "schema": "TextGridAnswer",
+    "valid": true,
+    "value": {
+      "first": {
+        "name": "Ana",
+        "email": "ana@mail.example"
+      },
+      "second": {
+        "name": null,
+        "email": null
+      }
+    }
+  },
+  {
+    "id": "answer-TextGridAnswer-rows-only",
+    "schema": "TextGridAnswer",
+    "valid": true,
+    "value": {
+      "idea1": "More shade",
+      "idea2": null
+    }
+  },
+  {
+    "id": "answer-TextGridAnswer-blank-row",
+    "schema": "TextGridAnswer",
+    "valid": true,
+    "value": {
+      "first": {
+        "name": "Ana",
+        "email": null
+      },
+      "second": null
+    }
+  },
+  {
+    "id": "answer-CustomAnswer",
+    "schema": "CustomAnswer",
+    "valid": true,
+    "value": {
+      "count": 2,
+      "regions": [
+        "brand-a",
+        "brand-b"
+      ],
+      "clicks": [
+        {
+          "x": 0.31,
+          "y": 0.62
+        },
+        {
+          "x": 0.7,
+          "y": 0.4
+        }
+      ],
+      "input": "touch"
+    }
+  },
+  {
+    "id": "advance-time-text-grid-custom",
+    "schema": "AdvanceRequest",
+    "valid": true,
+    "value": {
+      "screen_token": "example-screen",
+      "answers": {
+        "Woke": "07:30",
+        "Finish": "dk",
+        "Contacts": {
+          "first": {
+            "name": "Ana",
+            "email": "ana@mail.example"
+          },
+          "second": {
+            "name": null,
+            "email": null
+          }
+        },
+        "Ideas": "none",
+        "Q5": {
+          "count": 2,
+          "regions": [
+            "brand-a",
+            "brand-b"
+          ],
+          "clicks": [
+            {
+              "x": 0.31,
+              "y": 0.62
+            },
+            {
+              "x": 0.7,
+              "y": 0.4
+            }
+          ],
+          "input": "touch"
+        }
+      }
+    }
+  },
+  {
     "id": "discovery",
     "schema": "Discovery",
     "valid": true,
@@ -1241,10 +1666,13 @@
             "cardSort",
             "conjointPick",
             "scalar",
+            "time",
             "matrix",
+            "textGrid",
             "maxdiffPick",
             "present",
             "videoResponse",
+            "custom",
             "terminate"
           ],
           "extensions": []
@@ -1461,6 +1889,686 @@
         "Brand Z"
       ]
     ]
+  },
+  {
+    "id": "time-missing-precision",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?"
+    }
+  },
+  {
+    "id": "time-unknown-precision",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?",
+      "precision": "millisecond"
+    }
+  },
+  {
+    "id": "time-repeat",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?",
+      "precision": "minute",
+      "repeat": {
+        "min": 1,
+        "max": 3
+      }
+    }
+  },
+  {
+    "id": "resource-time-noAnswer-three-digits",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "time",
+      "name": "Bed",
+      "prompt": "What time did you go to bed last night?",
+      "precision": "minute",
+      "noAnswer": {
+        "code": "999",
+        "label": "I would rather not say"
+      }
+    }
+  },
+  {
+    "id": "time-no-answer-code-is-a-time",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?",
+      "precision": "minute",
+      "noAnswer": {
+        "code": "07:30",
+        "label": "I do not know"
+      }
+    }
+  },
+  {
+    "id": "time-no-answer-code-is-an-hour",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Lunch",
+      "prompt": "Around what hour do you usually have lunch?",
+      "precision": "hour",
+      "noAnswer": {
+        "code": "99",
+        "label": "I do not know"
+      }
+    }
+  },
+  {
+    "id": "time-no-answer-code-has-time-form",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Finish",
+      "prompt": "At what time did you cross the finish line?",
+      "precision": "second",
+      "noAnswer": {
+        "code": "99:99:99",
+        "label": "I do not know"
+      }
+    }
+  },
+  {
+    "id": "scalar-type-time",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Woke",
+      "scalar": "time"
+    }
+  },
+  {
+    "id": "text-grid-missing-rows",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textGrid",
+      "name": "Contacts",
+      "prompt": "Who would you ask for advice?",
+      "cols": [
+        {
+          "value": "name",
+          "label": "Name"
+        },
+        {
+          "value": "email",
+          "label": "Email"
+        }
+      ]
+    }
+  },
+  {
+    "id": "text-grid-empty-cols",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textGrid",
+      "name": "Contacts",
+      "prompt": "Who would you ask for advice?",
+      "rows": [
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "second",
+          "label": "Second"
+        }
+      ],
+      "cols": []
+    }
+  },
+  {
+    "id": "text-grid-matrix-answer",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textGrid",
+      "name": "Contacts",
+      "prompt": "Who would you ask for advice?",
+      "rows": [
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "second",
+          "label": "Second"
+        }
+      ],
+      "cols": [
+        {
+          "value": "name",
+          "label": "Name"
+        },
+        {
+          "value": "email",
+          "label": "Email"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickOne"
+      }
+    }
+  },
+  {
+    "id": "other-specify-on-textGrid-row",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textGrid",
+      "name": "Contacts",
+      "prompt": "Who would you ask for advice?",
+      "rows": [
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "other",
+          "label": "Someone else",
+          "otherSpecify": {
+            "prompt": "Who?"
+          }
+        }
+      ],
+      "cols": [
+        {
+          "value": "name",
+          "label": "Name"
+        },
+        {
+          "value": "email",
+          "label": "Email"
+        }
+      ]
+    }
+  },
+  {
+    "id": "custom-missing-component",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-empty-component",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-component-white-space",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch pad",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-missing-outputs",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad"
+    }
+  },
+  {
+    "id": "custom-empty-outputs",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {}
+    }
+  },
+  {
+    "id": "custom-empty-output-name",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-output-outside-subset",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z]+$"
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-props-not-object",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      },
+      "props": [
+        "example/pen",
+        3
+      ]
+    }
+  },
+  {
+    "id": "custom-props-null",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      },
+      "props": null
+    }
+  },
+  {
+    "id": "custom-choices",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      },
+      "choices": [
+        {
+          "value": 1,
+          "label": "One"
+        }
+      ]
+    }
+  },
+  {
+    "id": "output-schema-missing-type",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "minimum": 0
+    }
+  },
+  {
+    "id": "output-schema-null-type",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "null"
+    }
+  },
+  {
+    "id": "output-schema-type-list",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  {
+    "id": "output-schema-pattern",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "string",
+      "pattern": "^[A-Z]+$"
+    }
+  },
+  {
+    "id": "output-schema-format",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "string",
+      "format": "email"
+    }
+  },
+  {
+    "id": "output-schema-minimum-on-string",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "string",
+      "minimum": 1
+    }
+  },
+  {
+    "id": "output-schema-enum-on-boolean",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    }
+  },
+  {
+    "id": "output-schema-items-on-object",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "object",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  {
+    "id": "output-schema-additional-properties",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "output-schema-empty-enum",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "string",
+      "enum": []
+    }
+  },
+  {
+    "id": "output-schema-duplicate-enum",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "string",
+      "enum": [
+        "a",
+        "a"
+      ]
+    }
+  },
+  {
+    "id": "output-schema-enum-wrong-type",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "integer",
+      "enum": [
+        1,
+        "2"
+      ]
+    }
+  },
+  {
+    "id": "output-schema-fractional-integer-enum",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "integer",
+      "enum": [
+        1,
+        2.5
+      ]
+    }
+  },
+  {
+    "id": "output-schema-negative-length",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "string",
+      "minLength": -1
+    }
+  },
+  {
+    "id": "output-schema-fractional-max-items",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "array",
+      "maxItems": 2.5
+    }
+  },
+  {
+    "id": "output-schema-nested-invalid",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "array",
+      "items": {
+        "type": "date"
+      }
+    }
+  },
+  {
+    "id": "output-schema-required-not-list",
+    "schema": "OutputSchema",
+    "valid": false,
+    "value": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        }
+      },
+      "required": "x"
+    }
+  },
+  {
+    "id": "time-answer-one-digit-hour",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "7:30"
+  },
+  {
+    "id": "time-answer-fraction",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "07:30:15.5"
+  },
+  {
+    "id": "time-answer-zone",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "07:30Z"
+  },
+  {
+    "id": "time-answer-offset",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "07:30+01:00"
+  },
+  {
+    "id": "time-answer-24",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "24:00"
+  },
+  {
+    "id": "time-answer-t-prefix",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "T07:30"
+  },
+  {
+    "id": "time-answer-minute-60",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "07:60"
+  },
+  {
+    "id": "time-answer-12-hour",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": "07:30 pm"
+  },
+  {
+    "id": "time-answer-number",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": 730
+  },
+  {
+    "id": "time-answer-empty",
+    "schema": "TimeAnswer",
+    "valid": false,
+    "value": ""
+  },
+  {
+    "id": "text-grid-answer-cell-number",
+    "schema": "TextGridAnswer",
+    "valid": false,
+    "value": {
+      "first": {
+        "name": 42
+      }
+    }
+  },
+  {
+    "id": "text-grid-answer-mixed-forms",
+    "schema": "TextGridAnswer",
+    "valid": false,
+    "value": {
+      "first": "Ana",
+      "second": {
+        "name": "Bo"
+      }
+    }
+  },
+  {
+    "id": "text-grid-answer-row-array",
+    "schema": "TextGridAnswer",
+    "valid": false,
+    "value": {
+      "first": [
+        "Ana",
+        "ana@mail.example"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-answer-too-deep",
+    "schema": "TextGridAnswer",
+    "valid": false,
+    "value": {
+      "first": {
+        "name": {
+          "given": "Ana"
+        }
+      }
+    }
+  },
+  {
+    "id": "text-grid-answer-array",
+    "schema": "TextGridAnswer",
+    "valid": false,
+    "value": [
+      "Ana",
+      "Bo"
+    ]
+  },
+  {
+    "id": "custom-answer-empty",
+    "schema": "CustomAnswer",
+    "valid": false,
+    "value": {}
+  },
+  {
+    "id": "custom-answer-array",
+    "schema": "CustomAnswer",
+    "valid": false,
+    "value": [
+      2,
+      [
+        "brand-a"
+      ]
+    ]
+  },
+  {
+    "id": "custom-answer-string",
+    "schema": "CustomAnswer",
+    "valid": false,
+    "value": "done"
+  },
+  {
+    "id": "custom-answer-null",
+    "schema": "CustomAnswer",
+    "valid": false,
+    "value": null
   },
   {
     "id": "missing-survey",

@@ -126,7 +126,7 @@
       "post": {
         "operationId": "advance",
         "summary": "Submit current answers and advance",
-        "description": "See the Open Survey Protocol specification for state, credential and retry rules. Requires a session bearer.",
+        "description": "See the Open Survey Protocol specification for state, credential and retry rules. Requires a session bearer. The server validates every answer against its resource on the current screen, and the answer to a custom resource against the outputs that resource declares; rejected answers yield 422.",
         "security": [
           {
             "SessionBearer": []
@@ -244,7 +244,7 @@
             }
           },
           "422": {
-            "description": "Answer validation failed",
+            "description": "Answer validation failed, including an answer that does not match the declared outputs of a custom resource",
             "content": {
               "application/json": {
                 "schema": {

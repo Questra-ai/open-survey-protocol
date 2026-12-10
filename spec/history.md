@@ -101,6 +101,85 @@ it can express layout and script; a structured content tree was rejected because
 clients would convert it straight back to HTML. This decides the content-markup
 and media-URL parts of D08.
 
+**Time, text grid and custom resources (2026-12-10).** Open Survey Language defines
+three elements that no resource kind could carry. A time of day is not a date, and
+its answer depends on a precision that a `scalar` does not declare. A grid of free
+text is not a `matrix`, whose answer modes pick codes or hold numbers and whose
+columns are required. And a question that no element describes, presented by a
+component the author names, had no kind at all. Three kinds are added. `time`
+declares `precision` (`hour`, `minute` or `second`), and its answer is a 24-hour
+local time written to exactly that precision (`TimeAnswer`). `textGrid` has `rows`
+and optional `cols`, and its answer is the text of each cell, keyed by row and
+column value, with `null` for a blank cell (`TextGridAnswer`). `custom` names a
+`component`, gives it `props` (JSON values the server evaluates for the session) and
+declares `outputs`, each a JSON Schema object in a small subset (`OutputSchema`).
+The outputs set the answer's shape and its validation: the answer is an object
+holding exactly the declared outputs, valid against one schema built from them, and
+each failing keyword maps to an existing validation code (`CustomAnswer`). The
+answer is closed at its top level, and the rule that a receiver ignores members it
+does not recognise does not reach it: that rule covers members whose names this
+specification sets, which a later revision could add to, while the members of a
+`custom` answer are the outputs its resource declares, as the keys of a `matrix`
+answer are the rows its resource offers. Ignoring an undeclared member was rejected
+because a component would then send data the survey never declared, kept by one
+server and dropped by another with neither the author nor the respondent told. Output
+names are non-empty strings; a member name inside a nested `properties` is any
+string, as JSON allows. A `custom` resource has no fallback presentation: a client
+without the component reports an unsupported capability, and a front end declares
+the components it provides through Open Survey Client Discovery. A component matches
+a resource only when its declared outputs are equal to the resource's as JSON Schema
+compares instances, so that a client and a tool that checks a survey before it is
+fielded reach the same verdict; a subset relation was rejected because it is harder
+to compute alike everywhere, and a looser or stricter declaration is therefore a
+mismatch. The comparison uses the outputs as received, members the client does not
+recognise included, so a keyword that a later revision adds is a mismatch for an
+older client; letting its decoder drop the keyword was rejected because the client
+would then present a component that does not know a constraint the server enforces,
+and the server would reject answers that the component cannot correct. Props that
+the component's declared props schema does not accept make the resource unsupported
+as well; leaving props to the component was rejected because a component given props
+it was not written for may fail with the respondent stuck and no defined outcome.
+Props are evaluated for each session, so only the client can make that check for
+every session. A client may check an answer against the outputs, but a failed check
+neither stops the submission nor makes the resource unsupported: the server's
+validation entry supplies the message. A component shows no text of its own and no
+prop as text, as Open Survey Language already asks of props, so every word a
+respondent reads stays localized; an exception to the human-readable-strings rule
+for component text was rejected because it would show untranslated wording. A URL
+in a prop, such as a picture's, is held to the client's scheme rule for content
+URLs: the component loads or navigates to one only when it is an absolute `https:`
+URL, loopback `http:` apart, and never repairs one. A rule on the server alone, that
+such a URL should be `https:`, was rejected as the only rule because a server does
+not interpret props and cannot enforce it, so a cleartext or `data:` URL that a
+client refuses in a prompt would be loaded from a prop. `time`
+and `textGrid` take one `noAnswer` for the whole question, as `scalar` does, and a
+`time` no-answer code never has the form of a time, which the sender profile
+enforces. A top-level `null` answer to any of the three kinds is `invalid_type`, and
+a question left unanswered is sent by omission. A text grid whose every cell is
+blank has been left unanswered: a client sends no answer, and a server treats an
+object of blank cells exactly as no answer, so both forms record the same thing;
+keeping such an object as an answer was rejected because the same respondent
+behaviour would then be stored, and routed, differently from one client to another.
+For the same reason a server keeps every blank cell as `null`, whether it was sent
+as `null`, left out or as white space only. Membership and shape come before that
+rule: an answer with a row or column key that was not offered, or with a row or cell
+of the wrong form, is `invalid_choice` or `invalid_type` however blank its cells,
+so that one server cannot accept as no answer what another rejects. A text grid's
+rows and columns are plain choices, without `otherSpecify`.
+No new validation code is added; `out_of_range` now covers a time bound as well. A
+time as a new `scalar` type was rejected because `precision` belongs to the resource
+and the answer form differs from a date's; a text mode of `matrix` was rejected
+because a text grid may have no columns and its cells are text, not codes; and
+wrapping a custom answer in an envelope was rejected because the outputs object is
+what a component author writes and what an off-the-shelf validator checks. Because a
+custom answer can be any object, the undiscriminated `Answer` union now admits any
+JSON object (D10), so the sender profile accepts any object as an answer inside an
+advance request, and a forward-compatibility case for an answer is checked against
+the answer's own shape. Additive: a client written earlier treats the new kinds as
+unknown kinds. This decides, within D05, the `time` answer format, the blank cell of
+a text grid, a text grid with every cell blank, and a `null` answer to the three
+kinds.
+
 ## Scope of the catalog
 
 Inclusion of a resource kind in the shape catalog does not establish full

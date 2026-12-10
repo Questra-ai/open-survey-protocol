@@ -233,6 +233,151 @@
         }
       ]
     },
+    "OutputSchema": {
+      "description": "An output of a custom resource: a JSON Schema object restricted to a subset (osp.md, Custom resources). `type` is required, and only the keywords that apply to that type are allowed; each keyword means what JSON Schema 2020-12 says. Semantic rules JSON Schema cannot state here: minimum does not exceed maximum, minLength does not exceed maxLength, minItems does not exceed maxItems, and every name in required is a member of properties.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "string"
+            },
+            "enum": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            "minLength": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "integer"
+            },
+            "enum": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer"
+              }
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "number"
+            },
+            "enum": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "number"
+              }
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "boolean"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "array"
+            },
+            "items": {
+              "$ref": "#/$defs/OutputSchema"
+            },
+            "minItems": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxItems": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "object"
+            },
+            "properties": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/OutputSchema"
+              }
+            },
+            "required": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "Annotations": {
       "description": "Author-supplied annotations, passed through exactly as authored. Contents are deliberately open: any key, any JSON value. Servers never interpret them; clients ignore those they do not recognise.",
       "type": "object",
@@ -457,6 +602,60 @@
       ],
       "additionalProperties": false
     },
+    "time": {
+      "description": "A time of day with no date and no time zone, answered at exactly the declared precision (osp.md, Time answers). A noAnswer code is sent in place of a time and never has the form of one.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "time"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
+          "type": "string"
+        },
+        "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
+          "type": "string"
+        },
+        "precision": {
+          "description": "The precision of the answer: hour (HH), minute (HH:MM) or second (HH:MM:SS). Always present; there is no default on the wire.",
+          "enum": [
+            "hour",
+            "minute",
+            "second"
+          ]
+        },
+        "noAnswer": {
+          "description": "As on a scalar, except that its code never has the form of a time at any precision: two digits, optionally followed by one or two `:`-separated pairs of digits.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/NoAnswer"
+            },
+            {
+              "properties": {
+                "code": {
+                  "not": {
+                    "pattern": "^[0-9]{2}(:[0-9]{2}){0,2}$"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "precision"
+      ],
+      "additionalProperties": false
+    },
     "matrix": {
       "type": "object",
       "properties": {
@@ -499,6 +698,52 @@
         "rows",
         "cols",
         "matrixAnswer"
+      ],
+      "additionalProperties": false
+    },
+    "textGrid": {
+      "description": "Free text in each cell of a grid: one cell per row, or one per row and column when cols is present (osp.md, Text grid answers). A noAnswer stands for the whole question; its code is sent in place of the answer object.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "textGrid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
+          "type": "string"
+        },
+        "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlainChoice"
+          }
+        },
+        "cols": {
+          "description": "Absent means each row holds one cell.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/PlainChoice"
+          }
+        },
+        "noAnswer": {
+          "$ref": "#/$defs/NoAnswer"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "rows"
       ],
       "additionalProperties": false
     },
@@ -597,6 +842,56 @@
       ],
       "additionalProperties": false
     },
+    "custom": {
+      "description": "A question presented by a component the client provides and this protocol does not define. The answer is an object holding exactly the declared outputs, each valid against its output schema (osp.md, Custom resources). A client without the component, whose component is declared with outputs not equal to these as received (unrecognised members included), or whose component's declared props schema these props do not fit, treats the resource as an unsupported capability; there is no fallback presentation. The component shows no text of its own.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "custom"
+        },
+        "name": {
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
+          "type": "string"
+        },
+        "instructions": {
+          "description": "Authored content: an HTML fragment limited to the content vocabulary (osp.md, Content markup). Text with no element is valid; a literal `&` or `<` is written as a character reference. Not plain text.",
+          "type": "string"
+        },
+        "component": {
+          "description": "Name of the component that presents the resource, compared exactly. No white space. Not displayed.",
+          "type": "string",
+          "pattern": "^\\S+$"
+        },
+        "props": {
+          "description": "What the component is given: any JSON values, evaluated by the server for this session. Open contents, like annotations. Data, never code or markup, never displayed as text and never localized. A URL in a prop is loaded or navigated to only when it is an absolute https: URL (loopback http: in local development), never repaired and never fetched with session credentials. Absent means {}. Presented only when they fit the props schema the component is declared with, which only the client can check for each session.",
+          "type": "object"
+        },
+        "outputs": {
+          "description": "What the component records: each output name, a non-empty string, with its output schema (member names in a nested properties may be any string). A client compares these with its component's declared outputs exactly as received, members it does not recognise included. The answer is valid against {\"type\":\"object\",\"properties\":outputs,\"required\":[every output name],\"additionalProperties\":false}.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/OutputSchema"
+          }
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "component",
+        "outputs"
+      ],
+      "additionalProperties": false
+    },
     "terminate": {
       "type": "object",
       "properties": {
@@ -666,7 +961,13 @@
           "$ref": "#/$defs/scalar"
         },
         {
+          "$ref": "#/$defs/time"
+        },
+        {
           "$ref": "#/$defs/matrix"
+        },
+        {
+          "$ref": "#/$defs/textGrid"
         },
         {
           "$ref": "#/$defs/maxdiffPick"
@@ -676,6 +977,9 @@
         },
         {
           "$ref": "#/$defs/videoResponse"
+        },
+        {
+          "$ref": "#/$defs/custom"
         },
         {
           "$ref": "#/$defs/terminate"
@@ -1191,6 +1495,40 @@
         }
       }
     },
+    "TextGridAnswer": {
+      "description": "The answer of a textGrid resource, keyed by row value: without cols, each row's cell; with cols, an object keyed by column value (a null or missing row is blank). A cell is text, or null for a blank cell; a server keeps every blank cell as null, whichever form it was sent in. An answer whose every cell is blank is no answer: a client sends none, and a server treats such an object as omitted, once its keys and cells pass the membership and shape rules, which come first. The declared noAnswer code, a string, is sent in place of the object.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "CustomAnswer": {
+      "description": "The answer of a custom resource: an object holding exactly the outputs the resource declares, each valid against its output schema. Its members come from the resource, so this shape only says that it is a non-empty object; validate it against the resource's outputs (osp.md, Custom resources). It is closed at its top level: a member that is not a declared output is rejected, not ignored as an unrecognised member is (osp.md, Versioning).",
+      "type": "object",
+      "minProperties": 1
+    },
     "TextAnswer": {
       "type": "string"
     },
@@ -1236,6 +1574,11 @@
         "type": "string"
       }
     },
+    "TimeAnswer": {
+      "description": "The answer of a time resource: a time of day on the 24-hour clock with two digits per part, at exactly the resource's precision: HH, HH:MM or HH:MM:SS. No date, time zone, offset or fraction. The declared noAnswer code, a string, is sent in its place.",
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3])(:[0-5][0-9]){0,2}$"
+    },
     "Answer": {
       "anyOf": [
         {
@@ -1270,6 +1613,12 @@
         },
         {
           "$ref": "#/$defs/MatrixAllocateAnswer"
+        },
+        {
+          "$ref": "#/$defs/TextGridAnswer"
+        },
+        {
+          "$ref": "#/$defs/CustomAnswer"
         }
       ],
       "description": "Union of wire shapes only; resource-dependent validation, null acceptance and membership require server context."
@@ -1459,10 +1808,13 @@
                     "cardSort",
                     "conjointPick",
                     "scalar",
+                    "time",
                     "matrix",
+                    "textGrid",
                     "maxdiffPick",
                     "present",
                     "videoResponse",
+                    "custom",
                     "terminate"
                   ]
                 },
