@@ -2391,7 +2391,8 @@
       },
       "assertions": [
         "Row first is stored with its text exactly as submitted, untrimmed",
-        "Both cells of row second are blank: one null, one empty after trimming white space"
+        "Both cells of row second are blank: one null, one empty after trimming white space",
+        "Row second is stored as {\"name\":null,\"email\":null}: its email, sent as white space only, is stored as null, like its name"
       ]
     }
   },
@@ -2445,7 +2446,8 @@
       },
       "assertions": [
         "Without cols each row holds one cell",
-        "Row idea3, left out, is blank like row idea2"
+        "Row idea3, left out, is blank like row idea2",
+        "The answer is stored as {\"idea1\":\"More shade\",\"idea2\":null,\"idea3\":null}: rows idea2 and idea3 are stored as null, whichever form they were sent in"
       ]
     }
   },
@@ -2836,6 +2838,93 @@
       "assertions": [
         "Every cell is blank: row first is null, and row second has one null cell and one empty cell",
         "The server treats the answer exactly as no answer, so a required Contacts is required, as when the answer is left out",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-unoffered-row-blank",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email, and is optional",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "third": null
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "invalid_choice",
+            "message": "Please use only the boxes shown."
+          }
+        ]
+      },
+      "assertions": [
+        "Row third was not offered, so the answer is invalid_choice although its only row is null",
+        "Membership is checked before the every-cell-blank rule: the answer is not taken as no answer, as an optional Contacts left out would be",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-blank-text-for-row",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email, and is optional",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": "",
+            "second": null
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "invalid_type",
+            "message": "Please enter text in the boxes."
+          }
+        ]
+      },
+      "assertions": [
+        "With cols, row first must be an object of cells or null, so a string there is invalid_type although it is empty",
+        "Shape is checked before the every-cell-blank rule: the answer is not taken as no answer, as an optional Contacts left out would be",
         "Screen and answers unchanged"
       ]
     }

@@ -1496,7 +1496,7 @@
       }
     },
     "TextGridAnswer": {
-      "description": "The answer of a textGrid resource, keyed by row value: without cols, each row's cell; with cols, an object keyed by column value (a null or missing row is blank). A cell is text, or null for a blank cell. An answer whose every cell is blank is no answer: a client sends none, and a server treats such an object as omitted. The declared noAnswer code, a string, is sent in place of the object.",
+      "description": "The answer of a textGrid resource, keyed by row value: without cols, each row's cell; with cols, an object keyed by column value (a null or missing row is blank). A cell is text, or null for a blank cell; a server keeps every blank cell as null, whichever form it was sent in. An answer whose every cell is blank is no answer: a client sends none, and a server treats such an object as omitted, once its keys and cells pass the membership and shape rules, which come first. The declared noAnswer code, a string, is sent in place of the object.",
       "anyOf": [
         {
           "type": "object",
@@ -1525,7 +1525,7 @@
       ]
     },
     "CustomAnswer": {
-      "description": "The answer of a custom resource: an object holding exactly the outputs the resource declares, each valid against its output schema. Its members come from the resource, so this shape only says that it is a non-empty object; validate it against the resource's outputs (osp.md, Custom resources).",
+      "description": "The answer of a custom resource: an object holding exactly the outputs the resource declares, each valid against its output schema. Its members come from the resource, so this shape only says that it is a non-empty object; validate it against the resource's outputs (osp.md, Custom resources). It is closed at its top level: a member that is not a declared output is rejected, not ignored as an unrecognised member is (osp.md, Versioning).",
       "type": "object",
       "minProperties": 1
     },

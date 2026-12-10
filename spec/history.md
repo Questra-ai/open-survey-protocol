@@ -115,7 +115,14 @@ column value, with `null` for a blank cell (`TextGridAnswer`). `custom` names a
 declares `outputs`, each a JSON Schema object in a small subset (`OutputSchema`).
 The outputs set the answer's shape and its validation: the answer is an object
 holding exactly the declared outputs, valid against one schema built from them, and
-each failing keyword maps to an existing validation code (`CustomAnswer`). Output
+each failing keyword maps to an existing validation code (`CustomAnswer`). The
+answer is closed at its top level, and the rule that a receiver ignores members it
+does not recognise does not reach it: that rule covers members whose names this
+specification sets, which a later revision could add to, while the members of a
+`custom` answer are the outputs its resource declares, as the keys of a `matrix`
+answer are the rows its resource offers. Ignoring an undeclared member was rejected
+because a component would then send data the survey never declared, kept by one
+server and dropped by another with neither the author nor the respondent told. Output
 names are non-empty strings; a member name inside a nested `properties` is any
 string, as JSON allows. A `custom` resource has no fallback presentation: a client
 without the component reports an unsupported capability, and a front end declares
@@ -147,6 +154,12 @@ blank has been left unanswered: a client sends no answer, and a server treats an
 object of blank cells exactly as no answer, so both forms record the same thing;
 keeping such an object as an answer was rejected because the same respondent
 behaviour would then be stored, and routed, differently from one client to another.
+For the same reason a server keeps every blank cell as `null`, whether it was sent
+as `null`, left out or as white space only. Membership and shape come before that
+rule: an answer with a row or column key that was not offered, or with a row or cell
+of the wrong form, is `invalid_choice` or `invalid_type` however blank its cells,
+so that one server cannot accept as no answer what another rejects. A text grid's
+rows and columns are plain choices, without `otherSpecify`.
 No new validation code is added; `out_of_range` now covers a time bound as well. A
 time as a new `scalar` type was rejected because `precision` belongs to the resource
 and the answer form differs from a date's; a text mode of `matrix` was rejected

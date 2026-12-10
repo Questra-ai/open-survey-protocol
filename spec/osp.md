@@ -61,7 +61,13 @@ they will behave from version 1 on:
   a client compares a `custom` resource's `outputs` exactly as received, members it
   does not recognise included, so an unrecognised keyword there makes the outputs a
   mismatch and the resource an unsupported capability; the message itself is still
-  accepted ([Custom resources](#custom-resources)).
+  accepted ([Custom resources](#custom-resources)). The rule to ignore unrecognised
+  members covers members whose names this specification sets, which a later
+  revision could add to, and not members whose names a resource sets. A `custom`
+  answer is closed at its top level: its members are the outputs its resource
+  declares, so a server rejects a member that is not a declared output
+  (`invalid_type`) instead of ignoring it, as it rejects a `matrix` or `textGrid`
+  key that was not offered (`invalid_choice`).
 - A sender MUST NOT rely on the receiver understanding an optional feature: the
   exchange MUST still be correct when the receiver ignores it. A sender MUST send
   only members this specification defines for its major version, apart from the
@@ -583,12 +589,13 @@ unsupported-capability outcome before submission; clients MUST NOT silently hide
 questions, drop offered choices, or submit fabricated answers. There is no required
 client support for every catalog entry yet (D01). The strict sender profile rejects
 unknown object fields, except inside `annotations` and inside a `custom` resource's
-`props` and answer, whose members the survey defines; receivers ignore them
-([Versioning](#versioning)). Because a `custom` answer may be any object and
-`Answer` does not tie an answer to its resource (D10), the profile accepts any
-object as an answer inside an `AdvanceRequest`: it refuses an unknown member of an
-object answer, such as one added to an `OtherSpecifyAnswer`, only when that answer
-is checked against its own shape. Optional packet `min_dwell_seconds` and
+`props` and answer, whose members the survey defines. Receivers ignore unknown
+fields, but not a member of a `custom` answer that is not a declared output, which
+a server rejects ([Versioning](#versioning)). Because a `custom` answer may be any
+object and `Answer` does not tie an answer to its resource (D10), the profile
+accepts any object as an answer inside an `AdvanceRequest`: it refuses an unknown
+member of an object answer, such as one added to an `OtherSpecifyAnswer`, only when
+that answer is checked against its own shape. Optional packet `min_dwell_seconds` and
 `screen_shown_at` describe a server-enforced hold; a positive hold requires the
 timestamp. Timer presentation does not replace server enforcement.
 Entry tracing and rich content need further profiles (D05/D08).
@@ -639,8 +646,9 @@ and a server MUST NOT echo it in a validation `message`.
 
 **Only `oneOf` and `manyOf`.** The object form exists for no other kind, and a server
 MUST NOT declare `otherSpecify` on a choice, row, column or item of any other kind
-(`orderOf`, `cardSort`, `conjointPick`, `matrix`, `maxdiffPick`): none of their
-answers can carry the text, so the sender profile refuses it there (`PlainChoice`).
+(`orderOf`, `cardSort`, `conjointPick`, `matrix`, `textGrid`, `maxdiffPick`): none
+of their answers can carry the text, so the sender profile refuses it there
+(`PlainChoice`).
 Open Survey Language accepts `otherSpecify` in its shared choice shape for
 `orderOf`, `cardSort` and `matrix` rows and columns too, but defines the typed text
 as an output only of `oneOf` (`otherText`) and `manyOf` (`selected[i].otherText`);
@@ -699,7 +707,10 @@ Without `cols`, it is an object keyed by row value whose members are the cells:
 for a `matrix`. A cell is a string, or `null` for a blank cell. A cell is blank
 when it is `null`, left out, or empty after trimming white space, and, with `cols`,
 every cell of a row that is `null` or left out is blank. A server MUST keep the text
-of a cell that is not blank exactly as submitted, without trimming or rewriting it.
+of a cell that is not blank exactly as submitted, without trimming or rewriting it,
+and MUST keep every blank cell as `null`, whichever form it was sent in, so that the
+answer it keeps has a cell, text or `null`, for every offered row and, with `cols`,
+every offered column, and the same grid is recorded alike from every client.
 When at least one cell is not blank, a client SHOULD send every row and, with
 `cols`, every column of every row, with `null` for each blank cell.
 
@@ -708,9 +719,14 @@ whichever form it takes. A client sends no answer for it, as for any question le
 unanswered, and not an object of blank cells. A server MUST treat an answer object
 whose every cell is blank, `{}` included, exactly as no answer: it reports
 `required` where an answer is needed and otherwise keeps no answer for the
-question, as if the client had left it out, so both forms record the same thing. A
-cell may be `null`, but the answer itself may not: a top-level `null` is
-`invalid_type`.
+question, as if the client had left it out, so both forms record the same thing.
+Membership and shape come first: the rule applies only to an answer whose row and
+column keys were all offered and whose rows and cells all take the form the
+resource calls for. Any other answer is `invalid_choice` or `invalid_type` under
+the server rules below, however blank its cells, so `{"third":null}` is
+`invalid_choice` for a grid that offers no row `third`, and `{"first":""}` is
+`invalid_type` for a grid with `cols`. A cell may be `null`, but the answer itself
+may not: a top-level `null` is `invalid_type`.
 
 **No answer.** A `textGrid` resource MAY declare `noAnswer` for the whole question,
 as a `scalar` does; the client then sends its `code`, a string, in place of the
@@ -718,7 +734,9 @@ object, and it stands for every cell. There is no no-answer per row or per cell:
 respondent who can fill some rows and not others leaves the others blank.
 
 **Server rules.** The server reports one validation entry for the resource; field
-paths below a resource name remain D07:
+paths below a resource name remain D07. It checks membership and shape, the first
+two rules, before the others and before the every-cell-blank rule, which apply only
+to an answer that passes them:
 
 - `invalid_type` for an answer that is neither an object of the form the resource
   takes nor the declared `noAnswer.code`, `null` included, and for a cell that is
@@ -790,7 +808,9 @@ reports one validation entry for the resource:
 
 - `required` when no answer was given where one is needed;
 - `invalid_type` when a shape rule fails: the answer is not an object (`null`
-  included), lacks a declared output or carries a member that is not one, or a
+  included), lacks a declared output or carries a member that is not one (the
+  answer is closed at its top level, and the rule that a receiver ignores members
+  it does not recognise does not reach it; see [Versioning](#versioning)), or a
   value at any depth is not of its schema's `type` (an `integer` value MUST be
   integral) or is an object lacking a member its schema's `required` lists;
 - otherwise, the code of a failing keyword: `out_of_range` for `minimum` or
@@ -1025,7 +1045,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
 | 2026-11-18 | Content markup: `content`, `prompt`, `instructions`, choice, row, column and item labels, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message` are HTML from a fixed vocabulary, with absolute `https:` URLs; action labels, progress text, matrix `prefix` and `suffix` and error messages are plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
-| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal to the outputs as received, unrecognised members included; props that the component's declared props schema does not accept make the resource an unsupported capability; output names are non-empty; a text grid whose every cell is blank is no answer, sent by omission; a component shows no text of its own and no prop as text. Additive: a client written earlier treats the new kinds as unknown kinds. |
+| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal to the outputs as received, unrecognised members included; props that the component's declared props schema does not accept make the resource an unsupported capability; output names are non-empty; a `custom` answer is closed at its top level, outside the rule that a receiver ignores members it does not recognise; a text grid whose every cell is blank is no answer, sent by omission, once its keys and cells pass the membership and shape rules, which come first; a blank text grid cell is kept as `null`; `otherSpecify` is not declared on a `textGrid` row or column; a component shows no text of its own and no prop as text. Additive: a client written earlier treats the new kinds as unknown kinds. |
 
 ## References
 

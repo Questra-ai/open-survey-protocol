@@ -120,6 +120,8 @@ create = SCHEMA['$defs']['CreateRequest']
 assert set(create['properties']) == set(STANDARD_PARAMETERS) - {'engine'} and create['required'] == ['survey']
 assert create['additionalProperties'] is False
 spec_text = (ROOT / 'spec/osp.md').read_text()
+def prose(section):  # a section's text with its line breaks folded, so reflowing it changes nothing
+    return ' '.join(section.split())
 for name in STANDARD_PARAMETERS:
     assert f'| `{name}` |' in spec_text, name
 assert set(API['paths']['/.well-known/osp-configuration']) == {'get'}
@@ -263,6 +265,11 @@ for name in resource_kinds:
         if items is not None: choice_refs[(name, member)] = items['$ref'].split('/')[-1]
 assert {key for key, ref in choice_refs.items() if ref == 'Choice'} == {('oneOf', 'choices'), ('manyOf', 'choices')}, choice_refs
 assert set(choice_refs.values()) == {'Choice', 'PlainChoice'}, choice_refs
+# The specification lists, by name, every other kind with choices, rows, columns or items.
+plain_kinds = [name for name in resource_kinds if any(kind == name and ref == 'PlainChoice' for (kind, _), ref in choice_refs.items())]
+only_paragraph = prose(spec_text.split('**Only `oneOf` and `manyOf`.**')[1].split('\n\n')[0])
+listed_kinds = re.findall(r'`(\w+)`', re.search(r'of any other kind \(([^)]*)\)', only_paragraph).group(1))
+assert listed_kinds == plain_kinds, (listed_kinds, plain_kinds)
 assert set(SCHEMA['$defs']['Choice']['properties']['otherSpecify']['properties']) == {'prompt', 'required', 'entryTrace'}
 assert SCHEMA['$defs']['OtherSpecifyAnswer']['required'] == ['value', 'otherText']
 for required_case in ['other-specify-on-orderOf', 'other-specify-on-matrix-row', 'other-specify-answer-missing-text']:
@@ -426,6 +433,7 @@ NEW_KIND_TRANSCRIPTS = {
     'text-grid-cell-not-text': ('resource-textGrid', None), 'text-grid-object-for-cell': ('resource-textGrid-rows-only', None), 'text-grid-null': ('resource-textGrid', None),
     'text-grid-required-cell-blank': ('resource-textGrid', 'required'),
     'text-grid-all-blank': ('resource-textGrid', None), 'text-grid-all-blank-required': ('resource-textGrid', 'required'),
+    'text-grid-unoffered-row-blank': ('resource-textGrid', None), 'text-grid-blank-text-for-row': ('resource-textGrid', None),
     'custom-outputs-accepted': ('resource-custom', None), 'custom-output-missing': ('resource-custom', None),
     'custom-undeclared-output': ('resource-custom', None), 'custom-output-wrong-type': ('resource-custom', None),
     'custom-output-null': ('resource-custom', None), 'custom-null': ('resource-custom', None), 'custom-nested-required-missing': ('resource-custom', None),
@@ -463,22 +471,42 @@ for required_case in ['custom-client-missing-component', 'custom-client-outputs-
 # A text grid whose every cell is blank is no answer: a client leaves it out, and a server
 # treats an object of blank cells exactly as omitted, so its outcome is the omission
 # outcome, accepted with no answer kept, or required where an answer is needed.
+# Membership and shape come first: the rule applies only to an answer whose keys were all
+# offered and whose rows and cells all take the right form.
 def text_grid_cells(resource, answer):
     for row in answer.values():
         if 'cols' not in resource: yield row
         elif isinstance(row, dict): yield from row.values()
         elif row is not None: yield row
-def text_grid_all_blank(resource, answer):
+def text_grid_cells_blank(resource, answer):
     return isinstance(answer, dict) and all(cell is None or (isinstance(cell, str) and not cell.strip()) for cell in text_grid_cells(resource, answer))
-blank_grids = set()
+def text_grid_all_blank(resource, answer):
+    return text_grid_cells_blank(resource, answer) and not text_grid_codes(resource, answer)
+blank_grids, rejected_blank_grids = set(), set()
 for transcript_id, (fixture, rule) in NEW_KIND_TRANSCRIPTS.items():
     resource, transcript = by_case_id[fixture]['value'], by_id[transcript_id]
     answer = transcript['request']['body']['answers'].get(resource['name'])
-    if resource['kind'] != 'textGrid' or not text_grid_all_blank(resource, answer): continue
+    if resource['kind'] != 'textGrid' or not text_grid_cells_blank(resource, answer): continue
+    expected = transcript['expected']
+    if not text_grid_all_blank(resource, answer):
+        # Every cell it holds is blank, yet a key was not offered or a row or cell has the
+        # wrong form: rejected for that, never taken as no answer, even when optional.
+        rejected_blank_grids.add(transcript_id)
+        assert rule is None and 'optional' in transcript['given'], transcript_id
+        assert expected['status'] == 422 and expected['body']['validation'][0]['code'] in text_grid_codes(resource, answer), transcript_id
+        continue
     blank_grids.add(transcript_id)
-    assert rule in (None, 'required') and not text_grid_codes(resource, answer), transcript_id
-    assert (transcript['expected']['status'] == 200) == (rule is None), transcript_id
+    assert rule in (None, 'required'), transcript_id
+    assert (expected['status'] == 200) == (rule is None), transcript_id
 assert blank_grids == {'text-grid-all-blank', 'text-grid-all-blank-required'}, blank_grids
+assert rejected_blank_grids == {'text-grid-unoffered-row-blank', 'text-grid-blank-text-for-row'}, rejected_blank_grids
+assert {by_id[t]['expected']['body']['validation'][0]['code'] for t in rejected_blank_grids} == {'invalid_choice', 'invalid_type'}
+text_grid_section = prose(spec_text.split('### Text grid answers')[1].split('\n### ')[0])
+assert 'Membership and shape come first' in text_grid_section and 'before the every-cell-blank rule' in text_grid_section
+# A server keeps every blank cell as null, whichever form it was sent in.
+assert 'MUST keep every blank cell as `null`, whichever form it was sent in' in text_grid_section
+for transcript_id in ['text-grid-accepted', 'text-grid-rows-only-accepted']:
+    assert any('stored as null' in line for line in by_id[transcript_id]['expected']['assertions']), transcript_id
 assert 'resource-textGrid' in by_id['text-grid-client-all-blank']['given']
 assert by_id['text-grid-all-blank']['expected']['body'] == by_id['text-grid-accepted']['expected']['body']
 # Props fit a component only when they are valid against the props schema it is declared
@@ -494,6 +522,15 @@ assert SCHEMA['$defs']['custom']['properties']['outputs']['propertyNames'] == {'
 assert 'each output name, a non-empty string' in spec_text.split('### Custom resources')[1].split('\n## ')[0]
 assert any(c['id'] == 'custom-empty-output-name' and not c['valid'] for c in cases)
 assert any(c['id'] == 'output-schema-nested-empty-name' and c['valid'] for c in cases)
+# A custom answer is closed at its top level: the rule that a receiver ignores members it
+# does not recognise covers members whose names this specification sets, not the outputs
+# a resource declares, so a server rejects an undeclared member instead of ignoring it.
+versioning_section = prose(re.split(r'\n#+ ', spec_text.split('### Versioning')[1])[0])
+d01 = prose(next(line for line in (ROOT / 'spec/issues.md').read_text().splitlines() if line.startswith('| D01 |')))
+for where, text in [('Versioning', versioning_section), ('D01', d01)]:
+    assert '`custom` answer is closed at its top level' in text, where
+    assert 'a server rejects a member that is not a declared output (`invalid_type`) instead of ignoring it' in text, where
+assert by_id['custom-undeclared-output']['expected']['body']['validation'][0]['code'] == 'invalid_type'
 # A component's declared outputs match a resource's when they are equal as JSON Schema
 # compares instances: objects in any member order, arrays in order, numbers by value,
 # and a boolean never equal to a number.
