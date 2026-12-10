@@ -843,7 +843,7 @@
       "additionalProperties": false
     },
     "custom": {
-      "description": "A question presented by a component the client provides and this protocol does not define. The answer is an object holding exactly the declared outputs, each valid against its output schema (osp.md, Custom resources). A client without the component, or whose component is declared with outputs not equal to these, treats the resource as an unsupported capability; there is no fallback presentation. The component shows no text of its own.",
+      "description": "A question presented by a component the client provides and this protocol does not define. The answer is an object holding exactly the declared outputs, each valid against its output schema (osp.md, Custom resources). A client without the component, whose component is declared with outputs not equal to these as received (unrecognised members included), or whose component's declared props schema these props do not fit, treats the resource as an unsupported capability; there is no fallback presentation. The component shows no text of its own.",
       "type": "object",
       "properties": {
         "kind": {
@@ -866,11 +866,11 @@
           "pattern": "^\\S+$"
         },
         "props": {
-          "description": "What the component is given: any JSON values, evaluated by the server for this session. Open contents, like annotations. Data, never code or markup, never displayed as text and never localized. Absent means {}.",
+          "description": "What the component is given: any JSON values, evaluated by the server for this session. Open contents, like annotations. Data, never code or markup, never displayed as text and never localized. Absent means {}. Presented only when they fit the props schema the component is declared with, which only the client can check for each session.",
           "type": "object"
         },
         "outputs": {
-          "description": "What the component records: each output name with its output schema. The answer is valid against {\"type\":\"object\",\"properties\":outputs,\"required\":[every output name],\"additionalProperties\":false}.",
+          "description": "What the component records: each output name, a non-empty string, with its output schema (member names in a nested properties may be any string). A client compares these with its component's declared outputs exactly as received, members it does not recognise included. The answer is valid against {\"type\":\"object\",\"properties\":outputs,\"required\":[every output name],\"additionalProperties\":false}.",
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
@@ -1496,7 +1496,7 @@
       }
     },
     "TextGridAnswer": {
-      "description": "The answer of a textGrid resource, keyed by row value: without cols, each row's cell; with cols, an object keyed by column value (a null or missing row is blank). A cell is text, or null for a blank cell. The declared noAnswer code, a string, is sent in place of the object.",
+      "description": "The answer of a textGrid resource, keyed by row value: without cols, each row's cell; with cols, an object keyed by column value (a null or missing row is blank). A cell is text, or null for a blank cell. An answer whose every cell is blank is no answer: a client sends none, and a server treats such an object as omitted. The declared noAnswer code, a string, is sent in place of the object.",
       "anyOf": [
         {
           "type": "object",

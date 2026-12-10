@@ -425,6 +425,7 @@ NEW_KIND_TRANSCRIPTS = {
     'text-grid-no-answer': ('resource-textGrid-rows-only', None), 'text-grid-unknown-column': ('resource-textGrid', None),
     'text-grid-cell-not-text': ('resource-textGrid', None), 'text-grid-object-for-cell': ('resource-textGrid-rows-only', None), 'text-grid-null': ('resource-textGrid', None),
     'text-grid-required-cell-blank': ('resource-textGrid', 'required'),
+    'text-grid-all-blank': ('resource-textGrid', None), 'text-grid-all-blank-required': ('resource-textGrid', 'required'),
     'custom-outputs-accepted': ('resource-custom', None), 'custom-output-missing': ('resource-custom', None),
     'custom-undeclared-output': ('resource-custom', None), 'custom-output-wrong-type': ('resource-custom', None),
     'custom-output-null': ('resource-custom', None), 'custom-null': ('resource-custom', None), 'custom-nested-required-missing': ('resource-custom', None),
@@ -456,8 +457,43 @@ for required_case in ['time-missing-precision', 'scalar-type-time', 'time-no-ans
                       'output-schema-minimum-on-string', 'time-answer-zone', 'time-answer-24', 'text-grid-answer-mixed-forms', 'custom-answer-empty']:
     assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
 for required_case in ['custom-client-missing-component', 'custom-client-outputs-differ', 'custom-client-outputs-match-in-any-member-order',
-                      'custom-client-answer-check-fails', 'custom-client-props-are-data']:
+                      'custom-client-answer-check-fails', 'custom-client-props-are-data', 'custom-client-props-do-not-fit',
+                      'custom-client-unrecognised-output-keyword', 'text-grid-client-all-blank']:
     assert required_case in by_id, required_case
+# A text grid whose every cell is blank is no answer: a client leaves it out, and a server
+# treats an object of blank cells exactly as omitted, so its outcome is the omission
+# outcome, accepted with no answer kept, or required where an answer is needed.
+def text_grid_cells(resource, answer):
+    for row in answer.values():
+        if 'cols' not in resource: yield row
+        elif isinstance(row, dict): yield from row.values()
+        elif row is not None: yield row
+def text_grid_all_blank(resource, answer):
+    return isinstance(answer, dict) and all(cell is None or (isinstance(cell, str) and not cell.strip()) for cell in text_grid_cells(resource, answer))
+blank_grids = set()
+for transcript_id, (fixture, rule) in NEW_KIND_TRANSCRIPTS.items():
+    resource, transcript = by_case_id[fixture]['value'], by_id[transcript_id]
+    answer = transcript['request']['body']['answers'].get(resource['name'])
+    if resource['kind'] != 'textGrid' or not text_grid_all_blank(resource, answer): continue
+    blank_grids.add(transcript_id)
+    assert rule in (None, 'required') and not text_grid_codes(resource, answer), transcript_id
+    assert (transcript['expected']['status'] == 200) == (rule is None), transcript_id
+assert blank_grids == {'text-grid-all-blank', 'text-grid-all-blank-required'}, blank_grids
+assert 'resource-textGrid' in by_id['text-grid-client-all-blank']['given']
+assert by_id['text-grid-all-blank']['expected']['body'] == by_id['text-grid-accepted']['expected']['body']
+# Props fit a component only when they are valid against the props schema it is declared
+# with: null where the schema calls for a string does not fit, and a string there does.
+props_case = by_id['custom-client-props-do-not-fit']
+declared_props, fixture_props = props_case['declared_props'], by_case_id['resource-custom']['value']['props']
+Draft202012Validator.check_schema(declared_props)
+assert 'resource-custom' in props_case['given'], props_case['id']
+assert [list(error.absolute_path) for error in Draft202012Validator(declared_props).iter_errors(fixture_props)] == [['startRegion']], props_case['id']
+assert Draft202012Validator(declared_props).is_valid({**fixture_props, 'startRegion': 'brand-a'}), props_case['id']
+# Output names are non-empty; a member name inside a nested properties may be any string.
+assert SCHEMA['$defs']['custom']['properties']['outputs']['propertyNames'] == {'minLength': 1}
+assert 'each output name, a non-empty string' in spec_text.split('### Custom resources')[1].split('\n## ')[0]
+assert any(c['id'] == 'custom-empty-output-name' and not c['valid'] for c in cases)
+assert any(c['id'] == 'output-schema-nested-empty-name' and c['valid'] for c in cases)
 # A component's declared outputs match a resource's when they are equal as JSON Schema
 # compares instances: objects in any member order, arrays in order, numbers by value,
 # and a boolean never equal to a number.
@@ -473,6 +509,21 @@ for case_id, matches in [('custom-client-outputs-differ', False), ('custom-clien
     check_output_schema(outputs_schema(declared), case_id)
     assert 'resource-custom' in by_id[case_id]['given'], case_id
     assert json_equal(declared, by_case_id['resource-custom']['value']['outputs']) == matches, case_id
+# The outputs are compared as received: a keyword the client does not recognise stays in,
+# so they do not match a declaration without it, although they would once it was dropped.
+def recognised_only(schema):
+    kept = {k: v for k, v in schema.items() if k in subset}
+    if 'items' in kept: kept['items'] = recognised_only(kept['items'])
+    if 'properties' in kept: kept['properties'] = {name: recognised_only(child) for name, child in kept['properties'].items()}
+    return kept
+keyword_case = by_id['custom-client-unrecognised-output-keyword']
+received = next(c for c in forward if c['id'] == 'custom-output-schema-unrecognised-keyword')['value']['outputs']
+assert 'custom-output-schema-unrecognised-keyword' in keyword_case['given'], keyword_case['id']
+declared = keyword_case['declared_outputs']
+check_output_schema(outputs_schema(declared), keyword_case['id'])
+assert all(Draft202012Validator({**SCHEMA, '$ref': '#/$defs/OutputSchema'}).is_valid(schema) for schema in declared.values()), keyword_case['id']
+assert not json_equal(declared, received), keyword_case['id']
+assert json_equal(declared, {name: recognised_only(schema) for name, schema in received.items()}), keyword_case['id']
 # A top-level null is never an answer to these kinds: it is invalid_type, even for an optional question.
 for transcript_id in ['time-null', 'text-grid-null', 'custom-null']:
     assert list(by_id[transcript_id]['request']['body']['answers'].values()) == [None], transcript_id

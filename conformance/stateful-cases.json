@@ -2733,6 +2733,123 @@
     }
   },
   {
+    "id": "text-grid-all-blank",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email, and is optional",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": {
+              "name": null,
+              "email": "   "
+            },
+            "second": {
+              "name": null,
+              "email": null
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Every cell is blank: three are null and one is empty after trimming white space",
+        "The server treats the answer exactly as no answer: it keeps no answer for Contacts, as if the answer had been left out, so Contacts is not answered",
+        "A client that follows the specification leaves Contacts out of answers instead (text-grid-client-all-blank); both forms record the same thing"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-all-blank-required",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email, and is required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": null,
+            "second": {
+              "name": null,
+              "email": ""
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "required",
+            "message": "Please answer this question."
+          }
+        ]
+      },
+      "assertions": [
+        "Every cell is blank: row first is null, and row second has one null cell and one empty cell",
+        "The server treats the answer exactly as no answer, so a required Contacts is required, as when the answer is left out",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-client-all-blank",
+    "given": "A client presents the resource-textGrid fixture, Contacts, which is optional, and the respondent advances leaving every cell blank, typing nothing or only spaces",
+    "assertions": [
+      "Client sends no answer for Contacts: the answers object of the advance request has no Contacts member",
+      "Client sends neither an object of blank cells, nor an empty object, nor null",
+      "An object of blank cells, had another client sent one, is treated by the server exactly as this omission (text-grid-all-blank)"
+    ]
+  },
+  {
     "id": "custom-outputs-accepted",
     "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
     "request": {
@@ -3505,7 +3622,7 @@
   },
   {
     "id": "custom-client-outputs-match-in-any-member-order",
-    "given": "A client receives the resource-custom fixture and provides example/heatmap-click declared with the fixture's outputs, with the outputs and the members of each output schema in another order and count's maximum written as 3.0",
+    "given": "A client receives the resource-custom fixture and provides example/heatmap-click declared with the fixture's outputs, with the outputs and the members of each output schema in another order and count's maximum written as 3.0; the component declares no props schema, or one that the fixture's props fit",
     "declared_outputs": {
       "input": {
         "enum": [
@@ -3557,6 +3674,78 @@
     ]
   },
   {
+    "id": "custom-client-unrecognised-output-keyword",
+    "given": "A client written before uniqueItems could appear in an output schema receives the resource of the custom-output-schema-unrecognised-keyword forward-compatibility fixture, whose strokes output carries uniqueItems, and provides example/sketch-pad declared with the outputs below",
+    "declared_outputs": {
+      "strokes": {
+        "type": "array"
+      }
+    },
+    "assertions": [
+      "Client accepts the packet, and compares the outputs exactly as received, uniqueItems included, although it does not recognise the keyword",
+      "The declared outputs do not match: strokes' schema carries a keyword the declaration lacks. Had the client dropped uniqueItems first, they would have matched, which the specification rules out",
+      "Client reports an unsupported capability before submission, without text of its own, exactly as for outputs that differ",
+      "Client does not present the component anyway, skip Sketch or submit a fabricated answer"
+    ]
+  },
+  {
+    "id": "custom-client-props-do-not-fit",
+    "given": "A client receives the resource-custom fixture, whose props carry startRegion null in this session, and provides example/heatmap-click declared with the fixture's outputs and with the props schema below, in which startRegion is a string",
+    "declared_props": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxClicks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "box": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            },
+            "required": [
+              "id",
+              "box"
+            ]
+          }
+        },
+        "showGrid": {
+          "type": "boolean"
+        },
+        "startRegion": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "image",
+        "maxClicks"
+      ]
+    },
+    "assertions": [
+      "The props do not fit the component: startRegion is null, and the component's props schema calls for a string",
+      "Client reports an unsupported capability before submission, without text of its own, exactly as for a missing component or outputs that do not match",
+      "Client does not give the component the props anyway, and does not change or drop startRegion to make them fit",
+      "Client does not present a substitute, skip Q5 or submit a fabricated answer",
+      "In a session whose props carry a string for startRegion, the same client presents Q5 with the component"
+    ]
+  },
+  {
     "id": "custom-client-answer-check-fails",
     "given": "A client presents the resource-custom fixture with a component whose declared outputs match; the client checks answers against the outputs, and the component records count 4",
     "assertions": [
@@ -3567,7 +3756,7 @@
   },
   {
     "id": "custom-client-props-are-data",
-    "given": "A client presents the resource-custom fixture; its props hold a picture URL, numbers, a list, a boolean and null",
+    "given": "A client presents the resource-custom fixture with a component whose declared outputs match and whose props schema, if it declares one, the fixture's props fit; its props hold a picture URL, numbers, a list, a boolean and null",
     "assertions": [
       "Client gives the props to the component as JSON values, unchanged",
       "No prop is executed, evaluated or parsed as markup, and none is shown to the respondent as text",

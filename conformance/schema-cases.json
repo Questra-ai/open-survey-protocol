@@ -1509,6 +1509,19 @@
     }
   },
   {
+    "id": "output-schema-nested-empty-name",
+    "schema": "OutputSchema",
+    "valid": true,
+    "value": {
+      "type": "object",
+      "properties": {
+        "": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  {
     "id": "answer-TimeAnswer-hour",
     "schema": "TimeAnswer",
     "valid": true,

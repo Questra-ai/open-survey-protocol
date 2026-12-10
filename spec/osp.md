@@ -57,7 +57,11 @@ they will behave from version 1 on:
   a member or uses an optional feature that was added later within the same major
   version; it MAY log or warn. A member the receiver does recognise but that is not
   permitted where it appears (create fields sent with a session bearer, for example)
-  is still an error.
+  is still an error. One value is compared whole rather than read member by member:
+  a client compares a `custom` resource's `outputs` exactly as received, members it
+  does not recognise included, so an unrecognised keyword there makes the outputs a
+  mismatch and the resource an unsupported capability; the message itself is still
+  accepted ([Custom resources](#custom-resources)).
 - A sender MUST NOT rely on the receiver understanding an optional feature: the
   exchange MUST still be correct when the receiver ignores it. A sender MUST send
   only members this specification defines for its major version, apart from the
@@ -419,7 +423,8 @@ presentation hints are not defined by this draft (D08).
 
 Conditions that originate in the client and have no server string, namely a transport
 failure, a non-JSON response, an unsupported resource kind or a `custom` component
-that is missing or whose outputs do not match, are not survey copy.
+that is missing, whose outputs do not match or whose props schema the `props` do not
+fit, are not survey copy.
 A client SHOULD signal them without natural-language text of its own where it can;
 their presentation is outside this draft (D07, D08).
 
@@ -691,13 +696,21 @@ are objects keyed by column value:
 `{"first":{"name":"Ana","email":"ana@mail.example"},"second":{"name":null,"email":null}}`.
 Without `cols`, it is an object keyed by row value whose members are the cells:
 `{"first":"Ana","second":null}`. Keys are the row and column values as strings, as
-for a `matrix`. A cell is a string, or `null` for a blank cell. A client SHOULD send
-every row and, with `cols`, every column of every row, with `null` for each blank
-cell. A server MUST treat as blank a cell that is `null`, left out, or empty after
-trimming white space, and, with `cols`, every cell of a row that is `null` or left
-out. Otherwise it MUST keep the text exactly as submitted, without trimming or
-rewriting it. A cell may be `null`, but the answer itself may not: a client sends no
-answer for a question left unanswered.
+for a `matrix`. A cell is a string, or `null` for a blank cell. A cell is blank
+when it is `null`, left out, or empty after trimming white space, and, with `cols`,
+every cell of a row that is `null` or left out is blank. A server MUST keep the text
+of a cell that is not blank exactly as submitted, without trimming or rewriting it.
+When at least one cell is not blank, a client SHOULD send every row and, with
+`cols`, every column of every row, with `null` for each blank cell.
+
+**Every cell blank.** A grid whose every cell is blank has been left unanswered,
+whichever form it takes. A client sends no answer for it, as for any question left
+unanswered, and not an object of blank cells. A server MUST treat an answer object
+whose every cell is blank, `{}` included, exactly as no answer: it reports
+`required` where an answer is needed and otherwise keeps no answer for the
+question, as if the client had left it out, so both forms record the same thing. A
+cell may be `null`, but the answer itself may not: a top-level `null` is
+`invalid_type`.
 
 **No answer.** A `textGrid` resource MAY declare `noAnswer` for the whole question,
 as a `scalar` does; the client then sends its `code`, a string, in place of the
@@ -712,8 +725,8 @@ paths below a resource name remain D07:
   not a string or `null`, an object where a cell is expected, and a cell where
   `cols` calls for an object;
 - `invalid_choice` for a row or column key that was not offered;
-- `required` when no answer was given where one is needed, and for a blank cell
-  where the server needs text;
+- `required` when no answer was given where one is needed, an answer whose every
+  cell is blank included, and for a blank cell where the server needs text;
 - `invalid_format` for text that does not take a declared form, such as an email
   address or a pattern;
 - `constraint_failed` for text outside a declared length, or failing any other
@@ -734,7 +747,7 @@ the component, gives it its inputs and declares the outputs that make up its ans
 | --- | --- | --- |
 | `component` | Required | The name of the component that presents the resource: a non-empty string with no white space, compared exactly, character for character. Not displayed. |
 | `props` | Optional | What the component is given: a JSON object whose members are any JSON values, already evaluated by the server for this session. Absent and `{}` mean the same. |
-| `outputs` | Required | What the component records: an object with at least one member, mapping each output name to its output schema. |
+| `outputs` | Required | What the component records: an object with at least one member, mapping each output name, a non-empty string, to its output schema. The rule is for output names only: a member name in a nested `properties` may be any string, as JSON allows. |
 | `prompt`, `instructions` | Optional | Wording shown with the component, as [content markup](#content-markup), like those of every input resource. |
 
 **Output schemas.** Each output is declared with a JSON Schema object restricted to
@@ -795,18 +808,20 @@ it in a validation `message`.
 
 **Client rules.** A client presents a `custom` resource only with a component it
 provides under exactly the name in `component`, declared with outputs that match the
-resource's `outputs`. It gives the component the resource's `props`, shows `prompt`
-and `instructions` as for any input resource, and submits as the answer the outputs
-that the component records, without adding, dropping, renaming or converting any.
-There is no fallback presentation: a client that provides no component under that
-name, or whose component is declared with outputs that do not match, MUST treat the
-resource as an unsupported capability before submission, as for an unknown kind,
-and MUST NOT present a substitute, skip the resource or submit a fabricated answer.
-An annotation cannot stand in for a missing component. Which components a front end
-provides, with their props and outputs, is declared in its Open Survey Client
-Discovery document, not negotiated here; a respondent whose front end does not
-provide the component cannot answer the resource, so a survey that uses one is
-meant to be fielded only through front ends that declare it.
+resource's `outputs`, and only when the resource's `props` fit that component. It
+gives the component the resource's `props`, shows `prompt` and `instructions` as for
+any input resource, and submits as the answer the outputs that the component
+records, without adding, dropping, renaming or converting any. There is no fallback
+presentation: a client that provides no component under that name, whose component
+is declared with outputs that do not match, or whose component the resource's
+`props` do not fit, MUST treat the resource as an unsupported capability before
+submission, as for an unknown kind, and MUST NOT present a substitute, skip the
+resource or submit a fabricated answer. An annotation cannot stand in for a missing
+component. Which components a front end provides, with their props and outputs, is
+declared in its Open Survey Client Discovery document, not negotiated here; a
+respondent whose front end does not provide the component cannot answer the
+resource, so a survey that uses one is meant to be fielded only through front ends
+that declare it.
 
 **Matching outputs.** A component's declared outputs match a resource's `outputs`
 when both name exactly the same outputs and each output's schema is equal to the
@@ -816,9 +831,28 @@ the same order; numbers of the same value, so `3` and `3.0` are equal; and
 identical strings, booleans and `null`. Any other difference is a mismatch, however
 small: a looser or a stricter schema, such as `{"type":"integer"}` against
 `{"type":"integer","minimum":0,"maximum":3}`, a keyword that one leaves out, or an
-`enum` or `required` list in another order. A tool that checks a survey against a
-front end's declared components before the survey is fielded SHOULD use this
-comparison, so that it agrees with the client.
+`enum` or `required` list in another order. The comparison uses the resource's
+`outputs` exactly as the client received them, every member included, even one the
+client does not recognise, such as a keyword that a later revision adds to the
+output-schema subset: a client MUST NOT drop such a member before comparing, and
+however its decoder reads the packet, an output schema carrying a keyword that the
+component's declaration lacks is a mismatch. The server checks answers against that
+keyword, so a component that does not know it would record answers the server
+rejects. A tool that checks a survey against a front end's declared components
+before the survey is fielded SHOULD use this comparison, so that it agrees with the
+client.
+
+**Matching props.** When a component is declared with a schema for its props, the
+resource's `props` fit the component only when they, or `{}` when `props` is absent,
+are valid against that schema; when it is declared without one, any props fit. A
+client checks this before presenting the resource. It MUST NOT give a component
+props that do not fit, nor change or drop a prop to make them fit: the component was
+not written for them, and a component that fails on them would leave the respondent
+stuck with no defined outcome. Props are evaluated for each session, so the same
+resource can fit in one session and not in another, as when a prop computed from a
+question the respondent left unanswered is `null` and the props schema does not
+allow `null`. A check made before a survey is fielded can compare names and outputs,
+but not every session's props.
 
 **Checking an answer.** A client MAY check an answer against `outputs` before
 submitting it, for example to report a faulty component to its developer; the
@@ -991,7 +1025,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
 | 2026-11-18 | Content markup: `content`, `prompt`, `instructions`, choice, row, column and item labels, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message` are HTML from a fixed vocabulary, with absolute `https:` URLs; action labels, progress text, matrix `prefix` and `suffix` and error messages are plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
-| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal; a component shows no text of its own and no prop as text. Additive: a client written earlier treats the new kinds as unknown kinds. |
+| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal to the outputs as received, unrecognised members included; props that the component's declared props schema does not accept make the resource an unsupported capability; output names are non-empty; a text grid whose every cell is blank is no answer, sent by omission; a component shows no text of its own and no prop as text. Additive: a client written earlier treats the new kinds as unknown kinds. |
 
 ## References
 
