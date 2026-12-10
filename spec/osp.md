@@ -1,6 +1,6 @@
 # Open Survey Protocol — version 0, editor's draft
 
-Status: public editor's draft, revision 2026-11-18, licensed under Apache-2.0. No stable
+Status: public editor's draft, revision 2026-12-10, licensed under Apache-2.0. No stable
 release or external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
 a status, not part of the version (see [Versioning](#versioning)).
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
@@ -61,7 +61,9 @@ they will behave from version 1 on:
 - A sender MUST NOT rely on the receiver understanding an optional feature: the
   exchange MUST still be correct when the receiver ignores it. A sender MUST send
   only members this specification defines for its major version, apart from the
-  open contents of `annotations` and `x_`-prefixed registry codes.
+  open contents of `annotations` and of a `custom` resource's `props`, the members
+  of a `custom` answer, which the resource's `outputs` declare, and `x_`-prefixed
+  registry codes.
 - Open sets stay open: an unknown error or validation code, an unknown annotation
   and an unknown resource kind each have a defined fallback
   ([Errors and retry safety](#errors-and-retry-safety), [Annotations](#annotations),
@@ -411,7 +413,8 @@ hand it unchanged to the platform as the content language. Text direction and ot
 presentation hints are not defined by this draft (D08).
 
 Conditions that originate in the client and have no server string, namely a transport
-failure, a non-JSON response or an unsupported resource kind, are not survey copy.
+failure, a non-JSON response, an unsupported resource kind or a missing `custom`
+component, are not survey copy.
 A client SHOULD signal them without natural-language text of its own where it can;
 their presentation is outside this draft (D07, D08).
 
@@ -427,12 +430,12 @@ it uses, so the same packet can be presented by clients that look nothing alike.
 
 - `content` of a `present` resource;
 - `prompt` and `instructions` of every resource that has them: `oneOf`, `manyOf`,
-  `orderOf`, `cardSort`, `conjointPick`, `scalar`, `matrix`, `maxdiffPick` and
-  `videoResponse`;
+  `orderOf`, `cardSort`, `conjointPick`, `scalar`, `time`, `matrix`, `textGrid`,
+  `maxdiffPick`, `videoResponse` and `custom`;
 - the `label` of every choice, row, column and item: each entry of `choices`,
   `rows`, `cols` and `items`;
 - `leftLabel` and `rightLabel` of a `maxdiffPick` resource;
-- `noAnswer.label` of a `scalar` resource;
+- `noAnswer.label` of a `scalar`, `time` or `textGrid` resource;
 - `otherSpecify.prompt` of a choice;
 - `message` of a `terminate` resource.
 
@@ -445,9 +448,10 @@ Every other string in a packet or an error body is plain text and MUST NOT be pa
 as markup: the action labels (`actions.advance_label`, `actions.back_label`),
 `progress.text`, an allocate matrix's `prefix` and `suffix`, and the `message` of
 every error and validation entry. A `<` or `&` in
-one of them is a character to display. `name`, `code`, `page_id`, the tokens and
-`redirect_url` are not displayed at all, and `annotations` are never markup
-([Annotations](#annotations)).
+one of them is a character to display. `name`, `code`, `page_id`, the tokens,
+`redirect_url` and a `custom` resource's `component` are not displayed at all, and
+`annotations` and a `custom` resource's `props` and `outputs` are never markup
+([Annotations](#annotations), [Custom resources](#custom-resources)).
 
 **Vocabulary.** A content field holds an HTML fragment made only of text, character
 references and these elements:
@@ -531,10 +535,13 @@ constraints and routing rules need not be disclosed in a packet.
 | `manyOf` | choices | array of offered codes; an item for a choice that declares `otherSpecify` may be `{value,otherText,entryTrace?}` |
 | `orderOf`, `cardSort` | choices | array of offered codes; orderOf is ranked order; cardSort semantics are D05 |
 | `scalar` | scalar; optional repeat, entryTrace, noAnswer | typed scalar or same-type array when repeated; traced text may use `{value,entryTrace}` |
+| `time` | precision (`hour`, `minute`, `second`); optional noAnswer | a time of day at exactly that precision, `"HH"`, `"HH:MM"` or `"HH:MM:SS"`, or the noAnswer code ([Time answers](#time-answers)) |
 | `matrix` | rows, cols, matrixAnswer | row-keyed code/null for pickOne; row-keyed code arrays for pickMany; row/column maps for rate and allocate |
+| `textGrid` | rows; optional cols, noAnswer | row-keyed text, or row/column maps of text when cols is present, with null for a blank cell; or the noAnswer code ([Text grid answers](#text-grid-answers)) |
 | `maxdiffPick` | items, leftLabel, rightLabel | `{most,least}` with distinct offered codes |
 | `present` | content, as [content markup](#content-markup) | none |
 | `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
+| `custom` | component, outputs; optional props, prompt, instructions | an object holding exactly the declared outputs, each valid against its output schema ([Custom resources](#custom-resources)) |
 | `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message; optional redirect_url | none |
 
 Input resources may include `prompt` and `instructions`; every resource may include
@@ -547,10 +554,27 @@ and `label`, optionally `locked`, `exclusive`, and, on `oneOf` and `manyOf` only
 `otherSpecify` ([Other-specify answers](#other-specify-answers)). These flags
 are not permission to bypass server validation. Complete choice labels must work
 without nonstandard conjoint attribute tables. Supported scalar types are text,
-paragraph, number, integer, boolean and date. Integer answers MUST be integral;
+paragraph, number, integer, boolean and date; a time of day is not a scalar type but
+the `time` kind ([Time answers](#time-answers)). Integer answers MUST be integral;
 precise interoperable ranges and date syntax remain D05. A declared `noAnswer.code`
 is a string alternative, not universal null. Null/omission acceptance depends on
 server policy pending D05 and MUST NOT be assumed to mean a valid answer.
+
+Matrix JSON object keys are strings even when row/column values are typed. Servers
+MUST avoid ambiguous key collisions; canonical encoding is unresolved in D05.
+Rate values follow the declared number/integer/boolean scalar; allocation values
+are numeric. Extra rows/columns and invalid membership MUST fail server validation.
+The answer-schema catalog deliberately does not encode every dependent constraint.
+
+Unknown resource kinds or unsupported semantic features MUST cause a clear client
+unsupported-capability outcome before submission; clients MUST NOT silently hide
+questions, drop offered choices, or submit fabricated answers. There is no required
+client support for every catalog entry yet (D01). The strict sender profile rejects
+unknown object fields, except inside `annotations` and inside a `custom` resource's
+`props` and answer, whose members the survey defines; receivers ignore them ([Versioning](#versioning)). Optional packet
+`min_dwell_seconds` and `screen_shown_at` describe a server-enforced hold; a positive
+hold requires the timestamp. Timer presentation does not replace server enforcement.
+Entry tracing and rich content need further profiles (D05/D08).
 
 ### Other-specify answers
 
@@ -605,20 +629,182 @@ Open Survey Language accepts `otherSpecify` in its shared choice shape for
 as an output only of `oneOf` (`otherText`) and `manyOf` (`selected[i].otherText`);
 an answer form for the other kinds is left to D05.
 
-Matrix JSON object keys are strings even when row/column values are typed. Servers
-MUST avoid ambiguous key collisions; canonical encoding is unresolved in D05.
-Rate values follow the declared number/integer/boolean scalar; allocation values
-are numeric. Extra rows/columns and invalid membership MUST fail server validation.
-The answer-schema catalog deliberately does not encode every dependent constraint.
+### Time answers
 
-Unknown resource kinds or unsupported semantic features MUST cause a clear client
-unsupported-capability outcome before submission; clients MUST NOT silently hide
-questions, drop offered choices, or submit fabricated answers. There is no required
-client support for every catalog entry yet (D01). The strict sender profile rejects
-unknown object fields, except inside `annotations`; receivers ignore them ([Versioning](#versioning)). Optional packet
-`min_dwell_seconds` and `screen_shown_at` describe a server-enforced hold; a positive
-hold requires the timestamp. Timer presentation does not replace server enforcement.
-Entry tracing and rich content need further profiles (D05/D08).
+A `time` resource asks for a time of day with no date and no time zone, as in "What
+time did you wake up today?":
+`{"kind":"time","name":"Woke","prompt":"What time did you wake up today?","precision":"minute"}`.
+Its `precision` is `hour`, `minute` or `second`, and is always present: there is no
+default on the wire. A client offers an entry for exactly that precision.
+
+**Answer.** The answer is a string on the 24-hour clock with two digits per part,
+written to exactly the declared precision: `"07"` for `hour`, `"07:30"` for `minute`,
+`"07:30:15"` for `second`. Hours run from `00` to `23`, minutes and seconds from `00`
+to `59`. This is the extended form of an ISO 8601 local time, reduced to the
+declared precision; there is no date, no `T` prefix, no time zone or offset, no
+fractional second, no 12-hour form and no `24:00`. A client converts whatever the
+respondent enters to this form and MUST NOT send a locale-formatted time such as
+`7:30 pm`.
+
+**No answer.** A `time` resource MAY declare `noAnswer`, as a `scalar` does; the
+client then sends its `code`, a string, in place of a time. A server MUST NOT declare
+a `noAnswer.code` that has the form of a time at any precision (two digits,
+optionally followed by one or two `:`-separated pairs of digits), so that a code and
+a time can never be confused.
+
+**Server rules.** The server reports one validation entry for the resource:
+
+- `invalid_type` for an answer that is not a string;
+- `invalid_format` for a string that is neither the declared `noAnswer.code` nor a
+  valid time at exactly the declared precision, such as `"07:30"` for a `second`
+  resource, `"7:30"` or `"07:30Z"`;
+- `out_of_range` for a time before the earliest or after the latest time the server
+  allows; like other constraints, these bounds need not be disclosed in the packet;
+- `required` when no answer was given where one is needed.
+
+### Text grid answers
+
+A `textGrid` resource asks one question across several rows, with free text in each
+cell, as in "Who would you ask for advice?" with a row for each person and a column
+each for a name and an email address:
+`{"kind":"textGrid","name":"Contacts","prompt":"Who would you ask for advice?","rows":[{"value":"first","label":"First"},{"value":"second","label":"Second"}],"cols":[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]}`.
+Its `rows` are required. Its optional `cols` divide each row into cells and, when
+present, is not empty; without `cols`, each row holds one cell. Rows and columns
+are choices as on a `matrix`: their labels are [content markup](#content-markup),
+their values key the answer, and they never declare `otherSpecify`.
+
+**Answer.** With `cols`, the answer is an object keyed by row value whose members
+are objects keyed by column value:
+`{"first":{"name":"Ana","email":"ana@mail.example"},"second":{"name":null,"email":null}}`.
+Without `cols`, it is an object keyed by row value whose members are the cells:
+`{"first":"Ana","second":null}`. Keys are the row and column values as strings, as
+for a `matrix`. A cell is a string, or `null` for a blank cell. A client SHOULD send
+every row and, with `cols`, every column of every row, with `null` for each blank
+cell. A server MUST treat as blank a cell that is `null`, left out, or empty after
+trimming white space, and, with `cols`, every cell of a row that is `null` or left
+out. Otherwise it MUST keep the text exactly as submitted, without trimming or
+rewriting it.
+
+**No answer.** A `textGrid` resource MAY declare `noAnswer` for the whole question,
+as a `scalar` does; the client then sends its `code`, a string, in place of the
+object, and it stands for every cell. There is no no-answer per row or per cell: a
+respondent who can fill some rows and not others leaves the others blank.
+
+**Server rules.** The server reports one validation entry for the resource; field
+paths below a resource name remain D07:
+
+- `invalid_type` for an answer that is neither an object of the form the resource
+  takes nor the declared `noAnswer.code`, including a cell that is not a string or
+  `null`, an object where a cell is expected, and a cell where `cols` calls for an
+  object;
+- `invalid_choice` for a row or column key that was not offered;
+- `required` for a blank cell where the server needs text;
+- `invalid_format` for text that does not take a declared form, such as an email
+  address or a pattern;
+- `constraint_failed` for text outside a declared length, or failing any other
+  declared constraint.
+
+Like any answer, the text is respondent data: [Content and privacy](#content-and-privacy)
+applies to it, and a server MUST NOT echo it in a validation `message`.
+
+### Custom resources
+
+A `custom` resource is a question that no other kind describes, presented by a
+component that the client provides and this protocol does not define, such as
+clicking the products that catch the eye on a picture of a shelf. The resource names
+the component, gives it its inputs and declares the outputs that make up its answer:
+`{"kind":"custom","name":"Q5","prompt":"Click on up to three products that catch your eye.","component":"example/heatmap-click","props":{"image":"https://media.example/shelf.png","maxClicks":3},"outputs":{"count":{"type":"integer","minimum":0,"maximum":3},"regions":{"type":"array","items":{"type":"string"},"maxItems":3},"clicks":{"type":"array"}}}`.
+
+| Member | Presence | Meaning |
+| --- | --- | --- |
+| `component` | Required | The name of the component that presents the resource: a non-empty string with no white space, compared exactly, character for character. Not displayed. |
+| `props` | Optional | What the component is given: a JSON object whose members are any JSON values, already evaluated by the server for this session. Absent and `{}` mean the same. |
+| `outputs` | Required | What the component records: an object with at least one member, mapping each output name to its output schema. |
+| `prompt`, `instructions` | Optional | Wording shown with the component, as [content markup](#content-markup), like those of every input resource. |
+
+**Output schemas.** Each output is declared with a JSON Schema object restricted to
+the following subset, the `OutputSchema` shape of [schemas.json](schemas.json). The
+keywords mean what JSON Schema 2020-12 says they mean, which is the same in every
+current JSON Schema draft.
+
+| Keyword | Applies to | Value |
+| --- | --- | --- |
+| `type` | every output schema; required | one of `string`, `integer`, `number`, `boolean`, `array` and `object` |
+| `enum` | `string`, `integer`, `number` | a non-empty list of distinct values of that type |
+| `minimum`, `maximum` | `integer`, `number` | numbers; `minimum` does not exceed `maximum` |
+| `minLength`, `maxLength` | `string` | whole numbers of at least 0; `minLength` does not exceed `maxLength` |
+| `items` | `array` | one output schema, for every item |
+| `minItems`, `maxItems` | `array` | whole numbers of at least 0; `minItems` does not exceed `maxItems` |
+| `properties`, `required` | `object` | a map of member names to output schemas; a list of distinct names from `properties` |
+
+No other keyword is allowed, and none on a type it does not apply to. An output may
+be declared loosely, as `{"type":"array"}`, or in full; the more it declares, the
+more a server checks. These are the outputs that the `custom` element of Open Survey
+Language declares, and a server sends them as the survey declares them.
+
+**Answer.** The answer is a JSON object holding exactly the declared outputs: every
+declared output is present, no other member is, and each value is valid against its
+output schema, as in
+`{"count":2,"regions":["brand-a","brand-b"],"clicks":[{"x":0.31,"y":0.62},{"x":0.7,"y":0.4}]}`.
+Put another way, the answer is valid against the JSON Schema
+`{"type":"object","properties":OUTPUTS,"required":NAMES,"additionalProperties":false}`,
+where `OUTPUTS` is the resource's `outputs` and `NAMES` lists every output name, so
+a server or a client can check it with an off-the-shelf JSON Schema validator. Only
+the top level is closed: a nested `object` value may carry members its `properties`
+do not list, as JSON Schema allows. `null` is valid against no output schema, so no
+output is ever null in an answer; a respondent who gives no answer sends no answer
+object at all, and whether that is accepted is server policy, as for every kind.
+
+**Server rules.** The server validates a `custom` answer against the outputs of the
+resource it sent: the outputs are the answer's declared shape, not a hint. It
+reports one validation entry for the resource:
+
+- `required` when no answer was given where one is needed;
+- `invalid_type` when a shape rule fails: the answer is not an object, lacks a
+  declared output or carries a member that is not one, or a value at any depth is
+  not of its schema's `type` (an `integer` value MUST be integral) or is an object
+  lacking a member its schema's `required` lists;
+- otherwise, the code of a failing keyword: `out_of_range` for `minimum` or
+  `maximum`, `too_few` for `minItems`, `too_many` for `maxItems`, `invalid_choice`
+  for `enum`, and `constraint_failed` for `minLength` or `maxLength`.
+
+When the answer fails in more than one way, the entry carries `invalid_type` if any
+shape rule fails, and otherwise the code of one failing keyword, chosen by the
+server. A server MAY hold further rules about a `custom` answer, such as one
+output agreeing with another; such a rule is a declared constraint
+(`constraint_failed`), is checked only once the outputs are valid against their
+schemas, and need not be disclosed in the packet. The answer is respondent data:
+[Content and privacy](#content-and-privacy) applies to it, and a server MUST NOT echo
+it in a validation `message`.
+
+**Client rules.** A client presents a `custom` resource only with a component it
+provides under exactly the name in `component`. It gives the component the resource's
+`props`, shows `prompt` and `instructions` as for any input resource, and submits as
+the answer the outputs that the component records, without adding, dropping,
+renaming or converting any. It SHOULD check the answer against `outputs` before
+submitting it; the server's validation remains authoritative. There is no fallback
+presentation: a client that provides no component under that name, or whose
+component records other outputs than the resource declares, MUST treat the resource
+as an unsupported capability before submission, as for an unknown kind, and MUST NOT
+present a substitute, skip the resource or submit a fabricated answer. An annotation
+cannot stand in for a missing component. Which components a front end provides, with
+their props and outputs, is declared in its Open Survey Client Discovery document,
+not negotiated here; a respondent whose front end does not provide the component
+cannot answer the resource, so a survey that uses one is meant to be fielded only
+through front ends that declare it.
+
+**Props are data.** `props` are never code and never markup. A client MUST NOT
+execute or evaluate a prop value or parse it as markup, and a component that shows
+a prop shows it as plain text. Wording that a respondent reads belongs in `prompt`
+and `instructions`, which are localized content; props are not
+[human-readable strings](#human-readable-strings) and are not localized. A server
+sends only the values of the props, evaluated for the session, never how they were
+computed. Props reach every respondent's client, so authors MUST NOT pass secrets,
+hidden variables or routing logic through them, and a server MUST NOT put the
+session token or the link identifier in them. A URL in a prop SHOULD be an absolute
+`https:` URL (loopback `http:` in local development), and a client MUST NOT send
+session credentials, neither the session token nor the link identifier nor a cookie
+or header that carries either, when it or its component fetches one.
 
 ## Annotations
 
@@ -651,6 +837,8 @@ and MUST NOT show annotation keys or values to a respondent as text; they are no
 **Open contents in a strict profile.** The sender profile and its fixtures reject
 unknown object members everywhere else ([Versioning](#versioning)). `annotations` is the deliberate exception: any key and any JSON
 value is valid inside it. Only the member itself is constrained, to be an object.
+The `props` of a `custom` resource, and the answer to one, are open in the same way,
+because the survey defines their members ([Custom resources](#custom-resources)).
 
 Annotations reach every respondent's client. Because the server does not interpret
 them, it cannot filter them: authors MUST NOT put secrets, hidden variables or
@@ -758,6 +946,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-15 | Editorial only: published under Apache-2.0; open questions D10 and D11 recorded. No change to the wire. |
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
 | 2026-11-18 | Content markup: `content`, `prompt`, `instructions`, choice, row, column and item labels, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message` are HTML from a fixed vocabulary, with absolute `https:` URLs; action labels, progress text, matrix `prefix` and `suffix` and error messages are plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
+| 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`. Additive: a client written earlier treats the new kinds as unknown kinds. |
 
 ## References
 

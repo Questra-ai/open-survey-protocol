@@ -101,6 +101,35 @@ it can express layout and script; a structured content tree was rejected because
 clients would convert it straight back to HTML. This decides the content-markup
 and media-URL parts of D08.
 
+**Time, text grid and custom resources (2026-12-10).** Open Survey Language
+defines three elements that no resource kind could carry. A time of day is not a
+date, and its answer depends on a precision that a `scalar` does not declare. A grid
+of free text is not a `matrix`, whose answer modes pick codes or hold numbers and
+whose columns are required. And a question that no element describes, presented by
+a component the author names, had no kind at all. Three kinds are added. `time`
+declares `precision` (`hour`, `minute` or `second`), and its answer is a 24-hour
+local time written to exactly that precision (`TimeAnswer`). `textGrid` has `rows`
+and optional `cols`, and its answer is the text of each cell, keyed by row and
+column value, with `null` for a blank cell (`TextGridAnswer`). `custom` names a
+`component`, gives it `props` (JSON values the server evaluates for the session) and
+declares `outputs`, each a JSON Schema object in a small subset (`OutputSchema`).
+The outputs set the answer's shape and its validation: the answer is an object
+holding exactly the declared outputs, valid against one schema built from them, and
+each failing keyword maps to an existing validation code (`CustomAnswer`). A
+`custom` resource has no fallback presentation: a client without the component
+reports an unsupported capability, and a front end declares the components it
+provides through Open Survey Client Discovery. `time` and `textGrid` take one
+`noAnswer` for the whole question, as `scalar` does, and no new validation code is
+added. A time as a new `scalar` type was rejected because `precision` belongs to the
+resource and the answer form differs from a date's; a text mode of `matrix` was
+rejected because a text grid may have no columns and its cells are text, not codes;
+and wrapping a custom answer in an envelope was rejected because the outputs object
+is what a component author writes and what an off-the-shelf validator checks.
+Because a custom answer can be any object, the undiscriminated `Answer` union now
+admits any JSON object (D10). Additive: a client written earlier treats the new
+kinds as unknown kinds. This decides the `time` answer format and the blank cell
+of a text grid within D05.
+
 ## Scope of the catalog
 
 Inclusion of a resource kind in the shape catalog does not establish full

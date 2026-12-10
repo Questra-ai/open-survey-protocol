@@ -2034,5 +2034,1311 @@
         "Screen and answers unchanged"
       ]
     }
+  },
+  {
+    "id": "time-accepted",
+    "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Woke": "07:30"
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "The answer of Woke is the time 07:30, stored as sent"
+      ]
+    }
+  },
+  {
+    "id": "time-no-answer-code",
+    "given": "Current token is example-screen; Finish is the time resource of the resource-time-second-noAnswer fixture, at second precision, whose noAnswer code is dk",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Finish": "dk"
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "The answer of Finish is the no-answer dk, not a time"
+      ]
+    }
+  },
+  {
+    "id": "time-wrong-precision",
+    "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Woke": "07:30:15"
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Woke",
+            "code": "invalid_format",
+            "message": "Please enter the time in hours and minutes."
+          }
+        ]
+      },
+      "assertions": [
+        "A time written to another precision than the declared one is invalid_format",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "time-locale-format",
+    "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Woke": "7:30 pm"
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Woke",
+            "code": "invalid_format",
+            "message": "Please enter the time in hours and minutes."
+          }
+        ]
+      },
+      "assertions": [
+        "A locale-formatted time is invalid_format; the client converts to the 24-hour form",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "time-not-a-string",
+    "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Woke": 730
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Woke",
+            "code": "invalid_type",
+            "message": "Please enter the time in hours and minutes."
+          }
+        ]
+      },
+      "assertions": [
+        "A time is a string, never a number",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "time-out-of-range",
+    "given": "Current token is example-screen; Woke is the time resource of the resource-time fixture, at minute precision; the server allows no time before 04:00, a bound the packet does not disclose",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Woke": "03:30"
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Woke",
+            "code": "out_of_range",
+            "message": "Please enter a time from 04:00 onwards."
+          }
+        ]
+      },
+      "assertions": [
+        "A valid time outside the server's bounds is out_of_range",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-accepted",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email; no cell is required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": {
+              "name": " Ana ",
+              "email": "ana@mail.example"
+            },
+            "second": {
+              "name": null,
+              "email": "   "
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Row first is stored with its text exactly as submitted, untrimmed",
+        "Both cells of row second are blank: one null, one empty after trimming white space"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-rows-only-accepted",
+    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without cols, whose noAnswer code is none; no cell is required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Ideas": {
+            "idea1": "More shade",
+            "idea2": null
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Without cols each row holds one cell",
+        "Row idea3, left out, is blank like row idea2"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-no-answer",
+    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without cols, whose noAnswer code is none",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Ideas": "none"
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "The noAnswer code is sent in place of the object and stands for every cell"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-unknown-column",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": {
+              "name": "Ana",
+              "phone": "0100 000000"
+            },
+            "second": {
+              "name": null,
+              "email": null
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "invalid_choice",
+            "message": "Please use only the boxes shown."
+          }
+        ]
+      },
+      "assertions": [
+        "A column key that was not offered is invalid_choice",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-cell-not-text",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": {
+              "name": 42,
+              "email": null
+            },
+            "second": {
+              "name": null,
+              "email": null
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "invalid_type",
+            "message": "Please enter text in the boxes."
+          }
+        ]
+      },
+      "assertions": [
+        "A cell is a string or null",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-object-for-cell",
+    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without cols, whose noAnswer code is none",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Ideas": {
+            "idea1": {
+              "text": "More shade"
+            },
+            "idea2": null,
+            "idea3": null
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Ideas",
+            "code": "invalid_type",
+            "message": "Please enter text in the boxes."
+          }
+        ]
+      },
+      "assertions": [
+        "Without cols a row holds one cell, not an object of cells",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "text-grid-required-cell-blank",
+    "given": "Current token is example-screen; Contacts is the textGrid of the resource-textGrid fixture, with rows first and second and columns name and email; the server needs text in both cells of row first",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Contacts": {
+            "first": {
+              "name": "Ana",
+              "email": "   "
+            },
+            "second": {
+              "name": null,
+              "email": null
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Contacts",
+            "code": "required",
+            "message": "Please fill in every box in the first row."
+          }
+        ]
+      },
+      "assertions": [
+        "A cell that is empty after trimming white space is blank, and a needed blank cell is required",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-outputs-accepted",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 2,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Every declared output is present, none other is, and each is valid against its output schema",
+        "The answer of Q5 is the outputs object, stored as sent"
+      ]
+    }
+  },
+  {
+    "id": "custom-output-missing",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 2,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ]
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "Every declared output must be present",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-undeclared-output",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 2,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch",
+            "duration": 12
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "A member that is not a declared output is invalid_type",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-output-wrong-type",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": "2",
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "A value whose JSON type is not its schema's type is invalid_type",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-output-null",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": null,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "null is valid against no output schema",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-nested-required-missing",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 1,
+            "regions": [
+              "brand-a"
+            ],
+            "clicks": [
+              {
+                "x": 0.31
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "An object value lacking a member its schema requires is invalid_type, at any depth",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-output-out-of-range",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 4,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "out_of_range",
+            "message": "Please choose no more than three products."
+          }
+        ]
+      },
+      "assertions": [
+        "A number outside minimum or maximum is out_of_range",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-output-too-many",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 2,
+            "regions": [
+              "brand-a",
+              "brand-b",
+              "brand-c",
+              "brand-d"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "too_many",
+            "message": "Please choose no more than three products."
+          }
+        ]
+      },
+      "assertions": [
+        "An array longer than maxItems is too_many",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-output-not-in-enum",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 2,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "pen"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_choice",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "A value outside enum is invalid_choice",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-several-failures",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": "2",
+            "regions": [
+              "brand-a",
+              "brand-b",
+              "brand-c",
+              "brand-d"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              },
+              {
+                "x": 0.7,
+                "y": 0.4
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "invalid_type",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "When a shape rule and a keyword both fail, the entry is invalid_type",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-no-answer",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture; Q5 is required",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {}
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "required",
+            "message": "Please answer this question."
+          }
+        ]
+      },
+      "assertions": [
+        "A required custom resource with no answer object is required",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-server-rule",
+    "given": "Current token is example-screen; Q5 is the custom resource of the resource-custom fixture; the server also requires count to equal the number of clicks, a rule the packet does not disclose",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Q5": {
+            "count": 2,
+            "regions": [
+              "brand-a",
+              "brand-b"
+            ],
+            "clicks": [
+              {
+                "x": 0.31,
+                "y": 0.62
+              }
+            ],
+            "input": "touch"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Please check your answers.",
+        "validation": [
+          {
+            "field": "Q5",
+            "code": "constraint_failed",
+            "message": "Please try this question again."
+          }
+        ]
+      },
+      "assertions": [
+        "The outputs are valid against their schemas, so the further rule is checked and fails as constraint_failed",
+        "Screen and answers unchanged"
+      ]
+    }
+  },
+  {
+    "id": "custom-client-missing-component",
+    "given": "A client receives the resource-custom fixture and provides no component named example/heatmap-click, or one that records other outputs",
+    "assertions": [
+      "Client reports an unsupported capability before submission, without text of its own",
+      "Client does not present a substitute, such as another component, a text box or an annotation-chosen widget",
+      "Client does not skip Q5 and does not submit a fabricated answer"
+    ]
+  },
+  {
+    "id": "custom-client-props-are-data",
+    "given": "A client presents the resource-custom fixture; its props hold a picture URL, numbers, a list, a boolean and null",
+    "assertions": [
+      "Client gives the props to the component as JSON values, unchanged",
+      "No prop is executed, evaluated or parsed as markup; a prop shown to the respondent is shown as plain text",
+      "Fetching the picture sends neither the session token nor the link identifier, nor a cookie or header carrying either",
+      "Client submits exactly the outputs the component records, without adding, dropping, renaming or converting any"
+    ]
   }
 ]

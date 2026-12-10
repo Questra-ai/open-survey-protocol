@@ -15,10 +15,13 @@
         "cardSort",
         "conjointPick",
         "scalar",
+        "time",
         "matrix",
+        "textGrid",
         "maxdiffPick",
         "present",
         "videoResponse",
+        "custom",
         "terminate"
       ],
       "extensions": []

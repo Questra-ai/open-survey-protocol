@@ -19,7 +19,7 @@ sender profile and accepted by the receiver profile (the same schemas without cl
 examples, the standard parameter names, the error code registry, that no fixture needs
 client-supplied copy (action labels, terminal text, error code and message), that the
 annotated example still renders canonically with its annotations removed, that every `redirect_url` sits on a terminal
-packet, is absolute `https:` (or loopback `http:`) and carries no credential, that the authored content of every fixture stays inside the [content markup](../spec/osp.md#content-markup) vocabulary with `https:` URLs and that the removed media resource kinds are refused, that only `oneOf` and `manyOf` choices may declare `otherSpecify` and that the other-specify transcripts use the validation codes the specification names, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
+packet, is absolute `https:` (or loopback `http:`) and carries no credential, that the authored content of every fixture stays inside the [content markup](../spec/osp.md#content-markup) vocabulary with `https:` URLs and that the removed media resource kinds are refused, that only `oneOf` and `manyOf` choices may declare `otherSpecify` and that the other-specify transcripts use the validation codes the specification names, that `time`, `textGrid` and `custom` appear wherever a resource kind is listed, that every `custom` resource's outputs stay inside the output-schema subset and are coherent (no minimum above its maximum, no required member missing from `properties`), that no `time` no-answer code has the form of a time, and that every time, text grid and custom transcript's outcome follows from its resource (a `custom` answer is checked against the JSON Schema built from the resource's outputs) and uses the validation codes the specification names, server discovery origin/identity safety vectors, HTTP status/header/body agreement,
 and local Markdown links. It performs no network calls after dependency installation.
 External links are not periodically checked. Standard schema tools cannot validate
 membership, per-screen answer requirements, atomic transitions or crash recovery.
@@ -28,6 +28,7 @@ membership, per-screen answer requirements, atomic transitions or crash recovery
 - [Not-yet-open create example](session-not-yet-open.json)
 - [Annotated session example with unknown annotations](session-annotated.json)
 - [Completed session with a terminal redirect](session-complete-redirect.json)
+- [Session whose screen holds a time, a text grid and a custom resource](session-custom.json)
 - [Server discovery example](discovery.json) (deferred past v1)
 - [Positive and negative shape cases](schema-cases.json)
 - [Forward-compatibility cases](forward-compatibility-cases.json): messages with members a later revision might add

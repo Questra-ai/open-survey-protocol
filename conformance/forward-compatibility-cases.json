@@ -128,17 +128,12 @@
   {
     "id": "other-specify-answer-unrecognised-member",
     "receiver": "server",
-    "schema": "AdvanceRequest",
+    "schema": "OtherSpecifyAnswer",
     "value": {
-      "screen_token": "example-screen",
-      "answers": {
-        "Q_store": {
-          "value": 97,
-          "otherText": "At a market",
-          "typing": {
-            "pauses": 2
-          }
-        }
+      "value": 97,
+      "otherText": "At a market",
+      "typing": {
+        "pauses": 2
       }
     }
   },
@@ -160,6 +155,81 @@
           }
         }
       ]
+    }
+  },
+  {
+    "id": "time-unrecognised-member",
+    "receiver": "client",
+    "schema": "Resource",
+    "value": {
+      "kind": "time",
+      "name": "Woke",
+      "prompt": "What time did you wake up today?",
+      "precision": "minute",
+      "help_text": "Added by a later revision"
+    }
+  },
+  {
+    "id": "text-grid-unrecognised-member",
+    "receiver": "client",
+    "schema": "Resource",
+    "value": {
+      "kind": "textGrid",
+      "name": "Contacts",
+      "prompt": "Who would you ask for advice?",
+      "rows": [
+        {
+          "value": "first",
+          "label": "First"
+        },
+        {
+          "value": "second",
+          "label": "Second"
+        }
+      ],
+      "cols": [
+        {
+          "value": "name",
+          "label": "Name"
+        },
+        {
+          "value": "email",
+          "label": "Email"
+        }
+      ],
+      "help_text": "Added by a later revision"
+    }
+  },
+  {
+    "id": "custom-unrecognised-member",
+    "receiver": "client",
+    "schema": "Resource",
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "strokes": {
+          "type": "array"
+        }
+      },
+      "help_text": "Added by a later revision"
+    }
+  },
+  {
+    "id": "custom-output-schema-unrecognised-keyword",
+    "receiver": "client",
+    "schema": "Resource",
+    "value": {
+      "kind": "custom",
+      "name": "Sketch",
+      "component": "example/sketch-pad",
+      "outputs": {
+        "strokes": {
+          "type": "array",
+          "uniqueItems": true
+        }
+      }
     }
   }
 ]

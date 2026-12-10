@@ -86,7 +86,7 @@ assert by_case['create-ignores-respondent-identity']['expected']['body'] == by_c
 for artifact in ['spec/schemas.json', 'spec/openapi.json', 'conformance/discovery.json', 'conformance/discovery-policy-cases.json', 'conformance/schema-cases.json', 'conformance/stateful-cases.json']:
     text = (ROOT / artifact).read_text()
     assert '0.1-draft' not in text.replace('"osp_version": "0.1-draft"', ''), artifact
-examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult'), ('session-complete-redirect.json', 'SessionResult')]
+examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult'), ('session-complete-redirect.json', 'SessionResult'), ('session-custom.json', 'SessionResult')]
 for filename, name in examples:
     Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
 
@@ -322,6 +322,127 @@ for removed in ['image', 'video', 'audio', 'file']:
     assert removed not in SCHEMA['$defs'] and removed not in resource_kinds, removed
     assert any(c['id'] == 'resource-removed-kind-' + removed and not c['valid'] for c in cases), removed
 
+# Time, text grid and custom resources: every kind is listed everywhere a kind is, each
+# fixture resource keeps the rules the specification states beyond its shape, and each
+# transcript's outcome follows from its resource and the validation codes the
+# specification names for that kind.
+NEW_KINDS = ['time', 'textGrid', 'custom']
+discovery_kinds = SCHEMA['$defs']['Discovery']['properties']['versions']['items']['properties']['resource_types']['items']['enum']
+assert discovery_kinds == resource_kinds and read(ROOT / 'conformance/discovery.json')['versions'][0]['resource_types'] == resource_kinds, discovery_kinds
+for kind in NEW_KINDS:
+    assert kind in resource_kinds and f'| `{kind}` |' in spec_text, kind
+TIME_FORM = r'([01][0-9]|2[0-3])(:[0-5][0-9]){0,2}'
+TIME_LIKE = r'[0-9]{2}(:[0-9]{2}){0,2}'  # the form a no-answer code may not have, valid time or not
+PRECISION_PARTS = {'hour': 1, 'minute': 2, 'second': 3}
+assert SCHEMA['$defs']['TimeAnswer']['pattern'] == '^' + TIME_FORM + '$'
+assert SCHEMA['$defs']['time']['properties']['precision']['enum'] == list(PRECISION_PARTS)
+# A custom answer is valid against one schema built from the resource's outputs. A shape
+# rule failing is invalid_type; otherwise the failing keyword names the code.
+SHAPE_KEYWORDS = {'type', 'required', 'additionalProperties'}
+KEYWORD_CODES = {'minimum': 'out_of_range', 'maximum': 'out_of_range', 'minItems': 'too_few', 'maxItems': 'too_many', 'enum': 'invalid_choice', 'minLength': 'constraint_failed', 'maxLength': 'constraint_failed'}
+subset = set().union(*(branch['properties'] for branch in SCHEMA['$defs']['OutputSchema']['oneOf']))
+assert subset == {'type', 'required', 'items', 'properties'} | set(KEYWORD_CODES), subset
+assert sorted(branch['properties']['type']['const'] for branch in SCHEMA['$defs']['OutputSchema']['oneOf']) == ['array', 'boolean', 'integer', 'number', 'object', 'string']
+for keyword in subset:
+    assert f'`{keyword}`' in spec_text.split('### Custom resources')[1].split('\n## ')[0], keyword
+def outputs_schema(outputs):
+    return {'type': 'object', 'properties': outputs, 'required': list(outputs), 'additionalProperties': False}
+def check_output_schema(schema, where):
+    Draft202012Validator.check_schema(schema)
+    for low, high in (('minimum', 'maximum'), ('minLength', 'maxLength'), ('minItems', 'maxItems')):
+        assert schema.get(low, float('-inf')) <= schema.get(high, float('inf')), (where, low, high)
+    assert set(schema.get('required', [])) <= set(schema.get('properties', {})), (where, 'required')
+    for child in list(schema.get('properties', {}).values()) + ([schema['items']] if 'items' in schema else []):
+        check_output_schema(child, where)
+def resources_of(node):
+    if isinstance(node, dict):
+        if node.get('kind') in NEW_KINDS: yield node
+        for value in node.values(): yield from resources_of(value)
+    elif isinstance(node, list):
+        for value in node: yield from resources_of(value)
+positives = [c['value'] for c in cases if c['valid']] + [read(ROOT / 'conformance' / f) for f, _ in examples] + forward + transcripts
+seen_kinds = set()
+for resource in (r for node in positives for r in resources_of(node)):
+    seen_kinds.add(resource['kind'])
+    if resource['kind'] == 'time' and 'noAnswer' in resource:
+        assert not re.fullmatch(TIME_LIKE, resource['noAnswer']['code']), (resource['name'], 'noAnswer code has the form of a time')
+    if resource['kind'] == 'custom':
+        Draft202012Validator.check_schema(outputs_schema(resource['outputs']))
+        for name, schema in resource['outputs'].items():
+            check_output_schema(schema, (resource['name'], name))
+assert seen_kinds == set(NEW_KINDS), seen_kinds
+def has_no_answer(resource, answer):
+    return 'noAnswer' in resource and answer == resource['noAnswer']['code']
+def time_codes(resource, answer):
+    if not isinstance(answer, str): return {'invalid_type'}
+    if has_no_answer(resource, answer): return set()
+    if re.fullmatch(TIME_FORM, answer) and answer.count(':') + 1 == PRECISION_PARTS[resource['precision']]: return set()
+    return {'invalid_format'}
+def key(value):
+    return value if isinstance(value, str) else json.dumps(value)
+def text_grid_codes(resource, answer):
+    if has_no_answer(resource, answer): return set()
+    if not isinstance(answer, dict): return {'invalid_type'}
+    rows = {key(row['value']) for row in resource['rows']}
+    cols = {key(col['value']) for col in resource['cols']} if 'cols' in resource else None
+    codes = set()
+    for row, cells in answer.items():
+        if row not in rows: codes.add('invalid_choice')
+        if cols is None: cells = {None: cells}
+        elif cells is None: continue
+        elif not isinstance(cells, dict):
+            codes.add('invalid_type')
+            continue
+        for col, cell in cells.items():
+            if cols is not None and col not in cols: codes.add('invalid_choice')
+            if cell is not None and not isinstance(cell, str): codes.add('invalid_type')
+    return codes
+def custom_codes(resource, answer):
+    failing = {error.validator for error in Draft202012Validator(outputs_schema(resource['outputs'])).iter_errors(answer)}
+    return {'invalid_type'} if failing & SHAPE_KEYWORDS else {KEYWORD_CODES[keyword] for keyword in failing}
+ANSWER_CODES = {'time': time_codes, 'textGrid': text_grid_codes, 'custom': custom_codes}
+# Each transcript names its resource fixture and, when its outcome rests on a rule the
+# packet does not disclose (a bound, a required cell, a further rule), that rule's code.
+NEW_KIND_TRANSCRIPTS = {
+    'time-accepted': ('resource-time', None), 'time-no-answer-code': ('resource-time-second-noAnswer', None),
+    'time-wrong-precision': ('resource-time', None), 'time-locale-format': ('resource-time', None),
+    'time-not-a-string': ('resource-time', None), 'time-out-of-range': ('resource-time', 'out_of_range'),
+    'text-grid-accepted': ('resource-textGrid', None), 'text-grid-rows-only-accepted': ('resource-textGrid-rows-only', None),
+    'text-grid-no-answer': ('resource-textGrid-rows-only', None), 'text-grid-unknown-column': ('resource-textGrid', None),
+    'text-grid-cell-not-text': ('resource-textGrid', None), 'text-grid-object-for-cell': ('resource-textGrid-rows-only', None),
+    'text-grid-required-cell-blank': ('resource-textGrid', 'required'),
+    'custom-outputs-accepted': ('resource-custom', None), 'custom-output-missing': ('resource-custom', None),
+    'custom-undeclared-output': ('resource-custom', None), 'custom-output-wrong-type': ('resource-custom', None),
+    'custom-output-null': ('resource-custom', None), 'custom-nested-required-missing': ('resource-custom', None),
+    'custom-output-out-of-range': ('resource-custom', None), 'custom-output-too-many': ('resource-custom', None),
+    'custom-output-not-in-enum': ('resource-custom', None), 'custom-several-failures': ('resource-custom', None),
+    'custom-no-answer': ('resource-custom', 'required'), 'custom-server-rule': ('resource-custom', 'constraint_failed'),
+}
+named = {c['id'] for c in transcripts if 'request' in c and c['id'].startswith(('time-', 'text-grid-', 'custom-'))}
+assert named == set(NEW_KIND_TRANSCRIPTS), named ^ set(NEW_KIND_TRANSCRIPTS)
+codes_seen = {kind: set() for kind in NEW_KINDS}
+by_case_id = {c['id']: c for c in cases}
+for transcript_id, (fixture, rule) in NEW_KIND_TRANSCRIPTS.items():
+    resource, transcript = by_case_id[fixture]['value'], by_id[transcript_id]
+    assert by_case_id[fixture]['valid'] and fixture in transcript['given'], transcript_id
+    answers, expected = transcript['request']['body']['answers'], transcript['expected']
+    codes = ANSWER_CODES[resource['kind']](resource, answers[resource['name']]) if resource['name'] in answers else set()
+    if not codes and rule is None:
+        assert expected['status'] == 200, transcript_id
+        continue
+    assert expected['status'] == 422 and len(expected['body']['validation']) == 1, transcript_id
+    entry = expected['body']['validation'][0]
+    assert entry['field'] == resource['name'] and entry['code'] in (codes or {rule}), (transcript_id, entry['code'], codes or rule)
+    codes_seen[resource['kind']].add(entry['code'])
+assert codes_seen == {'time': {'invalid_type', 'invalid_format', 'out_of_range'}, 'textGrid': {'invalid_type', 'invalid_choice', 'required'},
+                      'custom': {'invalid_type', 'out_of_range', 'too_many', 'invalid_choice', 'required', 'constraint_failed'}}, codes_seen
+for required_case in ['time-missing-precision', 'scalar-type-time', 'text-grid-empty-cols', 'other-specify-on-textGrid-row', 'custom-missing-component',
+                      'custom-component-white-space', 'custom-empty-outputs', 'custom-output-outside-subset', 'output-schema-pattern',
+                      'output-schema-minimum-on-string', 'time-answer-zone', 'time-answer-24', 'text-grid-answer-mixed-forms', 'custom-answer-empty']:
+    assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
+for required_case in ['custom-client-missing-component', 'custom-client-props-are-data']:
+    assert required_case in by_id, required_case
+
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):
     document = case['document']
@@ -358,5 +479,5 @@ for path in ROOT.rglob('*.md'):
             anchors = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in headings]
             assert fragment in anchors, (path, link)
         links += 1
-print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {content_checked} content fields within the markup vocabulary; {links} local links.')
+print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {len(NEW_KIND_TRANSCRIPTS)} time, text grid and custom answers checked against their resources; {content_checked} content fields within the markup vocabulary; {links} local links.')
 print('Stateful transcript cases are declarative review evidence, not executed runtime conformance.')
