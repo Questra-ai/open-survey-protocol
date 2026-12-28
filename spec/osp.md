@@ -1,6 +1,6 @@
 # Open Survey Protocol — version 0, editor's draft
 
-Status: public editor's draft, revision 2026-12-10, licensed under Apache-2.0. No stable
+Status: editor's draft, revision 2026-12-28, licensed under Apache-2.0. No stable
 release or external adoption claim. The protocol version is `0`, the pre-release major, which may still break; "draft" is
 a status, not part of the version (see [Versioning](#versioning)).
 Capitalized MUST, MUST NOT, SHOULD and MAY express proposed normative requirements
@@ -66,7 +66,7 @@ they will behave from version 1 on:
   revision could add to, and not members whose names a resource sets. A `custom`
   answer is closed at its top level: its members are the outputs its resource
   declares, so a server rejects a member that is not a declared output
-  (`invalid_type`) instead of ignoring it, as it rejects a `matrix` or `textGrid`
+  (`invalid_type`) instead of ignoring it, as it rejects a `matrix`, `textGrid` or `textHighlight`
   key that was not offered (`invalid_choice`).
 - A sender MUST NOT rely on the receiver understanding an optional feature: the
   exchange MUST still be correct when the receiver ignores it. A sender MUST send
@@ -90,6 +90,12 @@ version 0, for readers; nothing machine-checked depends on a revision. Experimen
 implementations SHOULD state, in their documentation, the commit of this repository
 they were written against (D01).
 
+A server MUST establish compatible support before relying on a feature whose
+absence would change the interaction. For example a known client profile can
+establish support for disabled inputs, opt-outs and confirmation. A major
+version alone does not establish this in the draft. If support is unknown,
+do not start a session that needs it. An annotation cannot supply that guarantee.
+
 Two kinds of discovery exist. Only client discovery is in scope for v1:
 
 | Discovery | Declared by | Status for v1 |
@@ -108,8 +114,8 @@ neither OSL nor its tools.
 
 ## HTTP surface
 
-Requests with bodies use `Content-Type: application/json`; clients SHOULD request
-`Accept: application/json`. Session successes are always HTTP 200 with
+Except for [recording uploads](#recording-answers), requests with bodies use `Content-Type: application/json`; clients SHOULD request
+`Accept: application/json`. Session navigation successes are always HTTP 200 with
 `{"session_token":"…","mode":"live","debug":false,"render_packet":{"screen_token":"…","screen_index":0,"page_id":"…","resources":[],"actions":{"advance":true,"back":false,"advance_label":"Next"}}}`.
 A create outside the fielding window is also HTTP 200 but carries no session token
 (see [Session initialization](#session-initialization)).
@@ -118,12 +124,13 @@ Session JSON responses MUST include `Cache-Control: no-store` (draft security pr
 Proxies can fail outside these JSON envelopes; clients MUST NOT treat non-JSON or
 non-200 responses as successful navigation. Exact transport-error behavior is D07.
 
-| Operation | Credentials | JSON body | Meaning |
+| Operation | Credentials | Request body | Meaning |
 | --- | --- | --- | --- |
 | POST `/v1/sessions/init` | No session bearer | `{"survey":"example-survey","mode":"live","link":"example-link","locale":"en-GB"}` | Create; only `survey` is required. |
 | POST `/v1/sessions/init` | `Authorization: Bearer <session_token>` | `{}` | Resume current session without moving it. |
 | POST `/v1/sessions/init` | Session bearer | `{"debug_page":"example-page"}` | Debug session: jump to that page. Any other session: same as `{}`. |
 | POST `/v1/sessions/advance` | Session bearer | `{"screen_token":"example-screen","answers":{"Q1":1},"idempotency_key":"example-step"}` | Validate and advance; key is optional. |
+| POST `/v1/sessions/recordings` | Session bearer | Multipart form with `screen_token`, `field` and binary `file` | Stage a recording and return its id. |
 | POST `/v1/sessions/back` | Session bearer | `{}` | Previous visible screen, when allowed. |
 
 Init MUST reject a create body sent with a session bearer with 400: the two are
@@ -283,7 +290,7 @@ but a server discloses only the current one.
 
 The session token is an opaque bearer credential. Clients MUST send it only to the
 validated session service and MUST NOT decode it or infer identity/lifetime from it.
-Clients MUST use the token returned by a successful response. Rotation and replay
+Clients MUST use the latest returned token. A recording upload keeps the current bearer. Rotation and replay
 interaction remain D03. A screen token is an opaque optimistic concurrency token,
 not authentication. `screen_index` is a nonnegative server screen index, not a
 completion percentage, total count, or promise of contiguous navigation.
@@ -296,8 +303,8 @@ ignores them. Terminal packets use a `terminate` resource with status `complete`
 state is rejected with 400. No terminal state may be reopened through this surface,
 except by a jump in a debug session.
 A disabled back policy or first screen yields 409; a conflicting state update may
-also yield 409. Back never submits local draft answers or returns a saved-answer
-archive. Cross-client answer restoration is outside this draft.
+also yield 409. Back discards unsent edits and returns only the earlier screen with its
+[initial values](#screen-state-and-confirmation).
 
 Advance MUST check the current screen, validate all submitted answers and authorize
 the transition on the server. A rejected validation or stale-screen transition MUST
@@ -396,21 +403,26 @@ absent optional string means nothing is shown. A packet MUST carry:
 | --- | --- | --- |
 | Advance label, such as "Next", or "Submit" on the last page | `actions.advance_label` | Required when `actions.advance` is true |
 | Back label | `actions.back_label` | Required when `actions.back` is true |
-| Progress text | `progress.text` | Required whenever the server wants progress shown; otherwise `progress` is absent |
+| Progress text | `progress.text` | Required for visible wording. A bar alone needs only `fraction` |
 | Terminal text, including the not-yet-open and closed messages, as [content markup](#content-markup) | `terminate.message` | Required |
-| Question and content text, as [content markup](#content-markup) | `content`, `prompt`, `instructions`, the `label` of every choice, row, column and item, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` | As the catalog requires; otherwise as authored |
+| Question and content text, as [content markup](#content-markup) | `content`, `prompt`, `instructions`, the `label` of every choice, row, column and item, `leftLabel`, `rightLabel`, `mostLabel`, `leastLabel`, `noAnswer.label`, `otherSpecify.prompt` | As the catalog requires; otherwise as authored |
 
 Error bodies carry the rest: the display `message` of every error and of every
 validation entry ([Errors and retry safety](#errors-and-retry-safety)).
 
-The action labels, the progress text and every string of an error body are plain
+Recording controls, placeholders, prefixes, suffixes, confirmation messages,
+action labels, progress text and every string of an error body are plain
 text. The authored content of the two rows marked so is HTML from the fixed vocabulary of
 [Content markup](#content-markup). Displaying authored content as given means
 rendering that markup, or its text content, under the rules of that section.
 
+The server supplies all group headings, row endpoint labels, marker and opt-out
+labels, passage segments, recording controls and confirmation messages.
+
 The server chooses each label for the screen at hand. A client cannot tell that a
 page is the last one and MUST NOT derive a label from position, `screen_index` or
-resource kinds. `progress` is `{"text":"Page 2 of 5","fraction":0.4}`; the optional
+resource kinds. `progress` is `{"text":"Page 2 of 5","fraction":0.4}`; at least one of
+`text` and `fraction` is required. Optional `position` is `top` or `bottom`. The
 `fraction`, from 0 to 1, drives a non-text indicator only. A client MUST NOT build
 progress text from `fraction`, `screen_index` or anything else, and shows no progress
 when `progress` is absent. Number, date and plural formatting inside a string is the
@@ -447,10 +459,11 @@ it uses, so the same packet can be presented by clients that look nothing alike.
 - `content` of a `present` resource;
 - `prompt` and `instructions` of every resource that has them: `oneOf`, `manyOf`,
   `orderOf`, `cardSort`, `conjointPick`, `scalar`, `time`, `matrix`, `textGrid`,
-  `maxdiffPick`, `videoResponse` and `custom`;
+  `maxdiffPick`, `videoResponse`, `recording`, `textHighlight` and `custom`;
 - the `label` of every choice, row, column and item: each entry of `choices`,
-  `rows`, `cols` and `items`;
-- `leftLabel` and `rightLabel` of a `maxdiffPick` resource;
+  `rows`, `columns` and `items`, including group headings and grouped entries;
+- `mostLabel` and `leastLabel` on MaxDiff, `leftLabel` and `rightLabel` on rows;
+- `content` of each highlight segment and the `label` of each marker and opt-out;
 - `noAnswer.label` of a `scalar`, `time` or `textGrid` resource;
 - `otherSpecify.prompt` of a choice;
 - `message` of a `terminate` resource.
@@ -462,7 +475,8 @@ placeholder of a text entry, shows its text content.
 
 Every other string in a packet or an error body is plain text and MUST NOT be parsed
 as markup: the action labels (`actions.advance_label`, `actions.back_label`),
-`progress.text`, an allocate matrix's `prefix` and `suffix`, and the `message` of
+`progress.text`, a matrix or scalar `prefix` and `suffix`,
+`placeholder`, recording control labels, confirmation messages and the `message` of
 every error and validation entry. A `<` or `&` in
 one of them is a character to display. `name`, `code`, `page_id`, the tokens,
 `redirect_url` and a `custom` resource's `component` are not displayed at all, and
@@ -549,15 +563,18 @@ constraints and routing rules need not be disclosed in a packet.
 | --- | --- | --- |
 | `oneOf` | choices | one offered string/number/boolean, or `{value,otherText,entryTrace?}` for a choice that declares `otherSpecify` ([Other-specify answers](#other-specify-answers)) |
 | `conjointPick` | choices | one offered string/number/boolean |
-| `manyOf` | choices | array of offered codes; an item for a choice that declares `otherSpecify` may be `{value,otherText,entryTrace?}` |
-| `orderOf`, `cardSort` | choices | array of offered codes; orderOf is ranked order; cardSort semantics are D05 |
+| `manyOf` | choices, optional min and max | array of offered codes; an item for a choice that declares `otherSpecify` may be `{value,otherText,entryTrace?}` |
+| `orderOf` | choices, optional min and max | ranked codes and write-ins, first preferred first |
+| `cardSort` | choices | legacy array of codes (D05). Use a matrix for category assignments. |
 | `scalar` | scalar; optional repeat, entryTrace, noAnswer | typed scalar or same-type array when repeated; traced text may use `{value,entryTrace}` |
 | `time` | precision (`hour`, `minute`, `second`); optional noAnswer | a time of day at exactly that precision, `"HH"`, `"HH:MM"` or `"HH:MM:SS"`, or the noAnswer code ([Time answers](#time-answers)) |
-| `matrix` | rows, cols, matrixAnswer | row-keyed code/null for pickOne; row-keyed code arrays for pickMany; row/column maps for rate and allocate |
-| `textGrid` | rows; optional cols, noAnswer | row-keyed text, or row/column maps of text when cols is present, with null for a blank cell; or the noAnswer code ([Text grid answers](#text-grid-answers)) |
-| `maxdiffPick` | items, leftLabel, rightLabel | `{most,least}` with distinct offered codes |
+| `matrix` | rows, matrixAnswer, columns except on one-cell numeric rows | row-keyed code/null for pickOne; row-keyed code arrays for pickMany; row or row/column maps for rate and allocate |
+| `textGrid` | rows; optional columns, noAnswer | row-keyed text, or row/column maps of text with columns, with null for a blank cell; or the noAnswer code ([Text grid answers](#text-grid-answers)) |
+| `maxdiffPick` | items, mostLabel, leastLabel | `{most,least}` with distinct offered codes |
 | `present` | content, as [content markup](#content-markup) | none |
-| `videoResponse` | optional prompt, instructions | string reference; upload and access control are D05 |
+| `textHighlight` | segments and markers, optional min and max | [unit keys mapped to marker codes](#research-tasks) |
+| `recording` | audioOnly and labels, optional minSeconds and maxSeconds | [uploaded recording id](#recording-answers) |
+| `videoResponse` | optional prompt, instructions | legacy string reference (D05) |
 | `custom` | component, outputs; optional props, prompt, instructions | an object holding exactly the declared outputs, each valid against its output schema ([Custom resources](#custom-resources)) |
 | `terminate` | code, status (`complete`, `screened_out`, `quota_full`, `closed`, `not_yet_open`), message; optional redirect_url | none |
 
@@ -565,25 +582,14 @@ Input resources may include `prompt` and `instructions`; every resource may incl
 `annotations` ([Annotations](#annotations)). `prompt`, `instructions`, `content`,
 every choice, row, column and item `label`, and the other authored strings listed
 there are [content markup](#content-markup);
-there is no resource kind for a picture, a recording or a document, which appear
-only as URLs inside content. Choices contain `value`
-and `label`, optionally `locked`, `exclusive`, and, on `oneOf` and `manyOf` only,
-`otherSpecify` ([Other-specify answers](#other-specify-answers)). These flags
-are not permission to bypass server validation. Complete choice labels must work
-without nonstandard conjoint attribute tables. Supported scalar types are text,
-paragraph, number, integer, boolean and date; a time of day is not a scalar type but
-the `time` kind ([Time answers](#time-answers)). Integer answers MUST be integral;
-precise interoperable ranges and date syntax remain D05. A declared `noAnswer.code`
-is a string alternative, not universal null. Null/omission acceptance depends on
-server policy pending D05 and MUST NOT be assumed to mean a valid answer, except for
-`time`, `textGrid` and `custom`: a client sends no answer for such a question left
-unanswered, and a top-level `null` answer to one is `invalid_type`.
-
-Matrix JSON object keys are strings even when row/column values are typed. Servers
-MUST avoid ambiguous key collisions; canonical encoding is unresolved in D05.
-Rate values follow the declared number/integer/boolean scalar; allocation values
-are numeric. Extra rows/columns and invalid membership MUST fail server validation.
-The answer-schema catalog deliberately does not encode every dependent constraint.
+existing media appear only as URLs inside content. The recording input collects
+new media. Shared input state, opt-outs and additional render fields are described
+below. The server validates each answer against the resource that offered it.
+The scalar types are text, paragraph, number, integer, boolean and date.
+Integer answers MUST be integral. Precision limits remain D05. Clients omit
+unanswered inputs. The server MUST reject top-level null for time, textGrid,
+custom, recording and textHighlight as `invalid_type`. Other legacy null
+handling remains D05.
 
 Unknown resource kinds or unsupported semantic features MUST cause a clear client
 unsupported-capability outcome before submission; clients MUST NOT silently hide
@@ -601,9 +607,208 @@ that answer is checked against its own shape. Optional packet `min_dwell_seconds
 timestamp. Timer presentation does not replace server enforcement.
 Entry tracing and rich content need further profiles (D05/D08).
 
+### Screen state and confirmation
+
+A server MUST send only the current screen's resolved wording, options and state.
+A repeated task has an ordinary resource on each screen. A generated follow-up
+can be a text scalar. Neither reveals a loop, an assignment, an earlier answer
+record or a generation instruction. An automatically answered question is absent.
+A check that changes the route produces just the resulting screen.
+
+**Initial values.** An input MAY carry `initial` in its answer shape, for example
+`{"kind":"scalar","name":"Cost","scalar":"integer","initial":0,"disabled":true}`.
+It is the value to show. It may come from a default, a submitted answer on Back
+or a pending confirmation. It MUST fit this resource, including its offered
+values and, for `custom`, its declared outputs. Never send entry traces in a draft.
+A recording draft carries only the reference and grants no right to fetch media.
+The alternative `initialOptOut` selects one offered opt-out. At most one is present.
+Absence of both means blank, including an intentional clear. Zero and false are
+values. Clients MUST NOT invent or reapply defaults.
+
+The server MUST distinguish instances even when page and resource names repeat.
+On Back or resume, restore the current instance's applicable saved state. Apply
+a default only on first presentation and never over a cleared or opted-out value.
+An initial value alone never commits an answer. Local edits stay local until
+submitted. A client MUST NOT use a page identifier alone to restore a draft.
+Each advance supplies the whole proposed screen, including unchanged values.
+Omitting a field means no answer, never “keep the previous value”.
+
+Where supported, `disabled:true` freezes the entire input including write-ins and
+opt-outs. Clients show the value and submit it unchanged. The server MUST reject
+any change, including omission of a populated disabled answer, with
+`constraint_failed`. It MUST provide a valid value for a disabled required input.
+A choice's `locked` flag concerns its display position only. `optional:true` allows
+omission, `false` requires an answer or offered opt-out. When absent, requiredness
+is server policy. MaxDiff and conjoint require a choice on every task. A client MUST allow submission for server validation.
+
+**Confirmation.** After validation succeeds, a server MAY return HTTP 200 with
+`render_packet.confirmation`, a nonempty list of `{field,message}` entries.
+Each field names a visible input. Each message is localized plain text. Keep
+the same page, screen index, offered order, dwell origin and proposed values
+(in `initial` or `initialOptOut`), with advance enabled, a server-chosen action
+label and a fresh screen token. This replaces the old token atomically. No
+answer, route or terminal outcome commits yet. The server MUST retain the
+pending proposal for resume. See the [example](../conformance/session-confirmation.json).
+
+A client MUST show every message and wait for a deliberate new advance. It
+submits the reviewed or edited screen with `confirm:true`, the new token and a
+fresh key if using idempotency. The flag is required exactly while confirmation
+is pending. A mismatch is 400 `invalid_request`. Check staleness before the flag
+and replay a retained retry before either. A retry of the first request MUST NOT
+acknowledge the prompt. Revalidate the entire proposal, including custom outputs.
+A 422 leaves the pending state unchanged. Each applicable rule prompts at most
+once per question instance during this visit. An edit can trigger a different
+prompt. Only after all checks pass does the server commit and advance. Leaving
+by Back or a debug jump discards the proposal. Resume and replay preserve it.
+Rule identifiers, conditions and validation expressions MUST stay on the server.
+
+### Opt-outs
+
+A scalar, time, text grid, numeric matrix or recording may offer `optOut`, an
+ordered list of `{value,label}` entries with distinct typed codes. A respondent
+may choose one for the whole field. Choosing it clears the ordinary answer and
+vice versa. Submit the code in the separate `optOut` map alongside `answers`:
+
+```json
+{"screen_token":"example-screen","answers":{"Visits":0},"optOut":{"Cost":0}}
+```
+
+Here Visits is zero and Cost has an explicit opt-out. The server MUST check
+screen membership, editability and exact typed membership. Any
+`initialOptOut` MUST be an offered code. An unknown field is `unknown_field`, an unoffered code or
+unavailable opt-out is `invalid_choice`, and giving both an answer (even null)
+and an opt-out for one name is `invalid_type`. A valid opt-out satisfies
+requiredness, bypasses that input's value checks and confirmation, and stores
+only the chosen option for it. Omission from both maps is unanswered.
+An exclusive pick such as “None” remains an ordinary answer.
+
+The older `noAnswer` form permits one string code in `answers` on scalar, time
+and text grid only. It MUST NOT coexist with `optOut` or collide with a legal
+answer. To restore it use the code as `initial`. Use `optOut` for unrestricted
+text or any ambiguous case.
+
+### Choices and grids
+
+`oneOf`, `manyOf` and `orderOf` choices and grid axes may interleave ordinary
+entries and groups like `{"label":"Public transport","choices":[{"value":1,"label":"Bus"}]}`.
+A group holds one or more entries of that axis, never another group. Its heading
+has no code or answer. Preserve display order. Values MUST be unique by type
+and value across the entire list. The client MUST NOT shuffle them. Rows can
+carry `leftLabel` and `rightLabel` for scale endpoints. Only a multi-pick choice
+or pick-many column may be exclusive. Selecting it clears other picks in the
+question or row. Reject combinations with it as `constraint_failed`.
+
+For `manyOf` and each pick-many row, send remaining picks in the order last
+picked, including after deselecting and reselecting. For `orderOf`, send rank
+order, first preferred first, without ties. Reject duplicate codes as
+`invalid_choice`. For a blank checkbox or ranking the client omits the answer.
+A server treats an empty list as omitted. An optional blank is unanswered and
+a required blank is `required`. On a nonempty list `min` and `max`, when given,
+bound its length, including exclusive picks. One blank pick-many row is `[]`.
+For pick-one a blank row is null. Enforce per-row limits on nonempty picks and
+`columnMin` and `columnMax` across rows when applicable. Card sorting uses a pick
+matrix with the authored widget annotation and the same fallback answer.
+
+A grid answer uses JSON object keys. For each keyed axis, use `answerKey` when
+present and otherwise the string `value`. A non-string value on a keyed axis
+MUST have an explicit `answerKey`. The server MUST make these keys unique within
+each axis, including after opening groups. For example, a row with value 1
+and answerKey "a" and a row with value "1" can return `{"a":60,"1":40}`.
+Pick columns are returned as their original typed codes. Reject keys and
+codes that were not offered as `invalid_choice`.
+
+`matrixAnswer.kind` selects the matrix answer. Pick modes require `columns`.
+In `rate` and `allocate`, omit `columns` for one cell per row. With columns each
+row holds a column map. Cells follow `matrixAnswer.scalar`. Missing cells and
+null cells are blank. Preserve zeros and false. After checking membership and
+shape, treat an entirely blank grid as omission. Keep blank cells as null
+when others are filled. Require all cells unless optional. Apply numeric
+`prefix` and `suffix` as plain text. Allocation `rowSum` (only with columns)
+and `columnSum` carry a resolved numeric `target` and optional nonnegative
+absolute `tolerance` (default zero). Without columns the column total spans
+all rows. Sum filled cells and enforce totals on the server (`constraint_failed`).
+Never send a formula.
+
+### Scalar inputs
+
+A scalar or time `placeholder` is plain text for an empty control. Numeric
+`prefix` and `suffix` are plain text around the control. None is submitted.
+For `repeat`, `min` and `max` count entries, independently of any limits on
+individual values. Offer `slots` initial boxes if given. Submit the filled
+entries in their displayed order. In all bounded lists and ranges a server
+MUST send coherent bounds, with the lower bound at most the upper.
+
+A date scalar's `precision` is `year`, `month`, `day` (default), `hour`, `minute`
+or `second`. The corresponding forms are `2026`, `2026-12`, `2026-12-28`,
+`2026-12-28T09`, `2026-12-28T09:05` and `2026-12-28T09:05:30`. Require a valid
+Gregorian date at exactly that precision with no zone, offset or fraction.
+A string with a wrong precision or impossible date is `invalid_format`.
+An invalid type is `invalid_type`. Repeated dates use the same rule per entry.
+
+### Research tasks
+
+A `maxdiffPick` presents just the current set. Bind `mostLabel` to `most` and
+`leastLabel` to `least` regardless of layout. Reject an unoffered code or
+the same code for both as `invalid_choice`. A `conjointPick` presents complete
+profile labels for just this task. A none option is an ordinary offered choice
+with its own distinct code, never implicit zero or null. The server resolves
+the selected profile or none from the code. Neither task needs a design table.
+
+A `textHighlight` presents an ordered `segments` array. Each segment has
+`content`. Only segments with a `key` can be marked. The server supplies at
+least two keyed units with unique keys matching `^[A-Za-z][A-Za-z0-9_]*$`.
+Keep keys stable across translations. Render fragments in sequence with no
+added spaces. Do not split a passage, infer units from links or use offsets.
+The `markers` array contains the offered pens, each with a unique typed
+`value`, a `label` and optionally an exact `#RRGGBB` color. Use that color when
+supplied and make markers distinguishable by label as well.
+
+```json
+{"kind":"textHighlight","name":"Claim","segments":[{"content":"Removes "},{"key":"stains","content":"tough stains"},{"content":" in "},{"key":"wipe","content":"one wipe"}],"markers":[{"value":"like","label":"Like","color":"#39B54A"}]}
+```
+
+Submit only marked keys, each with one marker code, as in
+`{"Claim":{"wipe":"like"}}` inside `answers`. Omit an unanswered field.
+Reject an unknown key or pen as `invalid_choice`, an empty object or a null
+marker as `invalid_type`. Enforce `min` (default one) and `max` (default all
+units) on nonempty answers. The server can reconstruct unmarked units.
+
+### Recording answers
+
+A `recording` collects audio when `audioOnly` is true and video with audio
+otherwise. `labels` supplies localized plain text for record, stop, play,
+pause and retry controls. Optional `minSeconds` and `maxSeconds` bound duration
+inclusively. If both are present, the minimum MUST NOT exceed the maximum.
+The client MUST obtain permission before capture and MUST NOT
+send a transcript, measured duration or media bytes in an advance.
+
+1. POST to `/v1/sessions/recordings` on the same validated session service with
+   the bearer and a multipart body containing exactly one `screen_token`, one
+   `field` (the name of a visible recording) and one binary `file` part with
+   its media type. The service MUST check the active screen and token, limit
+   upload size, verify the actual media type and measure duration itself.
+   A stale token is 409. Report field errors as 422 with `unknown_field`,
+   `invalid_type`, `invalid_format` or `out_of_range` as appropriate.
+2. On HTTP 200 the service returns `{"id":"example-clip"}` with
+   `Cache-Control: no-store`. This stages media only. It MUST NOT submit an
+   answer, rotate the session or screen token, or move the session. The id
+   is opaque and scoped to this session and question instance, including its
+   pending confirmation and revisits. It MUST NOT grant playback or download.
+3. Submit `{"Clip":"example-clip"}` inside `answers`. Only a successful commit
+   attaches media to the answer. Reject foreign, expired or unrecognised ids
+   identically as `invalid_choice`. A retry of an uncertain upload may create
+   another staged id. Expire unused uploads and revoke abandoned references.
+   Never log media or ids. Media retention, size limits and supported codecs
+   remain deployment policy. A client that cannot capture a compatible format
+   reports an unsupported capability.
+
+Use this resource for new integrations. The older `videoResponse` string
+reference has no portable upload flow. Playback of an existing stimulus stays
+in content markup.
+
 ### Other-specify answers
 
-A choice of a `oneOf` or `manyOf` resource MAY declare `otherSpecify`: the respondent
+A choice of a `oneOf`, `manyOf` or `orderOf` resource MAY declare `otherSpecify`: the respondent
 who picks it is asked to type what they mean, as in "Somewhere else (please say
 where)". The member is an object with three optional members: `prompt`, the
 [human-readable](#human-readable-strings) text that asks for it; `required`, a
@@ -620,8 +825,8 @@ code of the choice, under the same typed-membership rules as a bare code. `other
 is the text the respondent typed. `entryTrace` MAY be present only when the choice's
 `otherSpecify` declares `entryTrace`; it is then an array of numbers sampled at the
 declared interval, following the same rule as the trace of a traced text answer
-(units and privacy remain D05). For `oneOf` the answer is that object; for `manyOf`
-each item of the array may be one, and the other items stay bare codes, as in
+(units and privacy remain D05). For `oneOf` the answer is that object; for `manyOf` or
+`orderOf` each item of the array may be one, and the other items stay bare codes, as in
 `["a",{"value":"other","otherText":"Brand Z"}]`. A bare code for a choice that
 declares `otherSpecify` stays valid when the text is not required, and then means
 no text.
@@ -638,22 +843,18 @@ reports one validation entry for the resource:
   error where it is not permitted, not an ignored one);
 - `invalid_choice` for a `value` that was not offered, exactly as for a bare code.
 
-Two items of a `manyOf` answer with the same code, whether bare or objects, are a
+Two items of a `manyOf` or `orderOf` answer with the same code, whether bare or objects, are a
 duplicate. Text that is empty after trimming counts as no text. Otherwise the server
 MUST keep the text exactly as submitted, without trimming or rewriting it; any limit
 on its length is a declared constraint (`constraint_failed`). Like any answer, the
 text is respondent data: [Content and privacy](#content-and-privacy) applies to it,
 and a server MUST NOT echo it in a validation `message`.
 
-**Only `oneOf` and `manyOf`.** The object form exists for no other kind, and a server
-MUST NOT declare `otherSpecify` on a choice, row, column or item of any other kind
-(`orderOf`, `cardSort`, `conjointPick`, `matrix`, `textGrid`, `maxdiffPick`): none
-of their answers can carry the text, so the sender profile refuses it there
-(`PlainChoice`).
-Open Survey Language accepts `otherSpecify` in its shared choice shape for
-`orderOf`, `cardSort` and `matrix` rows and columns too, but defines the typed text
-as an output only of `oneOf` (`otherText`) and `manyOf` (`selected[i].otherText`);
-an answer form for the other kinds is left to D05.
+A server MUST NOT declare `otherSpecify` on any other kind or on a group
+heading. For example, a ranked answer can be
+`[{"value":3,"otherText":"Ferry"},1]`. Preserve the position of each
+write-in. Engines projecting Open Survey Language MUST emit `required:true`
+when the author leaves write-in requiredness at its language default.
 
 ### Time answers
 
@@ -694,26 +895,26 @@ a time can never be confused.
 A `textGrid` resource asks one question across several rows, with free text in each
 cell, as in "Who would you ask for advice?" with a row for each person and a column
 each for a name and an email address:
-`{"kind":"textGrid","name":"Contacts","prompt":"Who would you ask for advice?","rows":[{"value":"first","label":"First"},{"value":"second","label":"Second"}],"cols":[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]}`.
-Its `rows` are required. Its optional `cols` divide each row into cells and, when
-present, is not empty; without `cols`, each row holds one cell. Rows and columns
+`{"kind":"textGrid","name":"Contacts","prompt":"Who would you ask for advice?","rows":[{"value":"first","label":"First"},{"value":"second","label":"Second"}],"columns":[{"value":"name","label":"Name"},{"value":"email","label":"Email"}]}`.
+Its `rows` are required. Its optional `columns` divide each row into cells and, when
+present, are nonempty; without `columns`, each row holds one cell. Rows and columns
 are choices as on a `matrix`: their labels are [content markup](#content-markup),
-their values key the answer, and they never declare `otherSpecify`.
+their [axis keys](#choices-and-grids) key the answer, and they never declare `otherSpecify`.
 
-**Answer.** With `cols`, the answer is an object keyed by row value whose members
+**Answer.** With `columns`, the answer is an object keyed by row value whose members
 are objects keyed by column value:
 `{"first":{"name":"Ana","email":"ana@mail.example"},"second":{"name":null,"email":null}}`.
-Without `cols`, it is an object keyed by row value whose members are the cells:
-`{"first":"Ana","second":null}`. Keys are the row and column values as strings, as
+Without `columns`, it is an object keyed by row value whose members are the cells:
+`{"first":"Ana","second":null}`. Keys follow the axis rules, as
 for a `matrix`. A cell is a string, or `null` for a blank cell. A cell is blank
-when it is `null`, left out, or empty after trimming white space, and, with `cols`,
+when it is `null`, left out, or empty after trimming white space, and, with `columns`,
 every cell of a row that is `null` or left out is blank. A server MUST keep the text
 of a cell that is not blank exactly as submitted, without trimming or rewriting it,
 and MUST keep every blank cell as `null`, whichever form it was sent in, so that the
-answer it keeps has a cell, text or `null`, for every offered row and, with `cols`,
+answer it keeps has a cell, text or `null`, for every offered row and, with `columns`,
 every offered column, and the same grid is recorded alike from every client.
 When at least one cell is not blank, a client SHOULD send every row and, with
-`cols`, every column of every row, with `null` for each blank cell.
+`columns`, every column of every row, with `null` for each blank cell.
 
 **Every cell blank.** A grid whose every cell is blank has been left unanswered,
 whichever form it takes. A client sends no answer for it, as for any question left
@@ -726,7 +927,7 @@ column keys were all offered and whose rows and cells all take the form the
 resource calls for. Any other answer is `invalid_choice` or `invalid_type` under
 the server rules below, however blank its cells, so `{"third":null}` is
 `invalid_choice` for a grid that offers no row `third`, and `{"first":""}` is
-`invalid_type` for a grid with `cols`. A cell may be `null`, but the answer itself
+`invalid_type` for a grid with `columns`. A cell may be `null`, but the answer itself
 may not: a top-level `null` is `invalid_type`.
 
 **No answer.** A `textGrid` resource MAY declare `noAnswer` for the whole question,
@@ -742,7 +943,7 @@ to an answer that passes them:
 - `invalid_type` for an answer that is neither an object of the form the resource
   takes nor the declared `noAnswer.code`, `null` included, and for a cell that is
   not a string or `null`, an object where a cell is expected, and a cell where
-  `cols` calls for an object;
+  `columns` calls for an object;
 - `invalid_choice` for a row or column key that was not offered;
 - `required` when no answer was given where one is needed, an answer whose every
   cell is blank included, and for a blank cell where the server needs text;
@@ -768,6 +969,17 @@ the component, gives it its inputs and declares the outputs that make up its ans
 | `props` | Optional | What the component is given: a JSON object whose members are any JSON values, already evaluated by the server for this session. Absent and `{}` mean the same. |
 | `outputs` | Required | What the component records: an object with at least one member, mapping each output name, a non-empty string, to its output schema. The rule is for output names only: a member name in a nested `properties` may be any string, as JSON allows. |
 | `prompt`, `instructions` | Optional | Wording shown with the component, as [content markup](#content-markup), like those of every input resource. |
+
+**Restoring a component.** Pass the current `initial` outputs separately from
+the evaluated `props`. Keep the component declaration and output schemas unchanged.
+A component MUST restore that value without auto-submitting. If it cannot,
+report an unsupported capability before submission. An optional unanswered
+component is omitted. After schema validation, apply any additional server
+rules and the same [confirmation flow](#screen-state-and-confirmation) as for
+built-in inputs. Never expose those rules, treat props as executable code or
+load an implementation from the component name. Only components registered with the client
+can handle this interaction. For a different appearance with an
+unchanged answer use [annotations](#annotations).
 
 **Output schemas.** Each output is declared with a JSON Schema object restricted to
 the following subset, the `OutputSchema` shape of [schemas.json](schemas.json). The
@@ -960,11 +1172,11 @@ any other authoring source may supply them, and OSL is not required.
 
 ## Errors and retry safety
 
-Every error body is `{"code":"stale_screen","message":"This page has changed. Please review it and try again."}`.
+An example error body is `{"code":"stale_screen","message":"This page has changed. Please review it and try again."}`.
 `code` is machine-readable. `message` is the display string, in the session's locale,
 or resolved from the requested `locale` when no session exists. Clients MUST branch
 on HTTP status and `code`, never on message text, and display `message` as given.
-Answer validation uses 422 and
+Answer and recording validation use 422 and
 `{"code":"validation_failed","message":"Please check your answers.","validation":[{"field":"Q1","code":"required","message":"Please answer this question."}]}`.
 Each entry names the resource in `field`, the reason in `code` and the text to show
 beside that resource in `message`. Field paths beyond top-level resource names
@@ -976,13 +1188,13 @@ remain D07.
 | 401 | Missing, malformed, invalid or unknown credentials; invalid create link; link not authorizing the requested survey or mode |
 | 409 | Stale/concurrent transition; unavailable back |
 | 410 | Expired preview session; broader lifecycle policy pending |
-| 422 | Rejected answers with validation entries (advance) |
+| 422 | Rejected answers or uploads with validation entries |
 
 Initial error code registry. Each code belongs to one status:
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `invalid_request` | 400 | Malformed JSON, wrong type, a missing required member, or create fields on resume. Never an unrecognised member alone. |
+| `invalid_request` | 400 | Malformed JSON or multipart body, wrong type, missing required member, confirmation flag inconsistent with pending state, or create fields on resume. Never an unrecognised member alone. |
 | `ambiguous_credentials` | 400 | Create body sent together with a session bearer |
 | `session_not_in_progress` | 400 | Navigation on a terminal session |
 | `unknown_page` | 400 | `debug_page` names no page, in a debug session |
@@ -1028,7 +1240,8 @@ untrusted data, never code. Authored content is HTML from the fixed vocabulary o
 [Content markup](#content-markup): a client renders it only under the rules of that
 section, executes no script from it, loads no URL from it whose scheme is not
 `https:` (loopback `http:` in local development), and sends no session credentials
-when fetching one. Every other string is plain text and MUST be rendered as text.
+when fetching one. Display other visible strings only as plain text. Treat restored answers as
+respondent data, never as markup, and keep them out of logs and analytics.
 A component holds a URL in the props of a `custom` resource to the same scheme and
 credential rules as a content URL ([Custom resources](#custom-resources)).
 Server policies SHOULD minimize metadata and respondent data,
@@ -1056,6 +1269,7 @@ check one; every entry below is part of protocol version 0.
 | 2026-11-16 | Other-specify answers: `otherSpecify.required`; the `OtherSpecifyAnswer` object for `oneOf` and `manyOf`; `otherSpecify` only on those two kinds. |
 | 2026-11-18 | Content markup: `content`, `prompt`, `instructions`, choice, row, column and item labels, `leftLabel`, `rightLabel`, `noAnswer.label`, `otherSpecify.prompt` and `terminate.message` are HTML from a fixed vocabulary, with absolute `https:` URLs; action labels, progress text, matrix `prefix` and `suffix` and error messages are plain text. Resource kinds `image`, `video`, `audio` and `file` removed, along with `alt`, `source` and `mimeType`; media appears only as URLs inside content. Breaking. |
 | 2026-12-10 | Resource kinds `time` (a time of day at a declared `precision`), `textGrid` (free text in each cell of a grid, with optional `cols`) and `custom` (a `component` the client provides, given `props`, whose typed `outputs` set the answer's shape and its validation); answer shapes `TimeAnswer`, `TextGridAnswer` and `CustomAnswer`, and the output-schema subset `OutputSchema`; a top-level `null` answer to the three kinds is `invalid_type`; a component's declared outputs match a resource's only when equal to the outputs as received, unrecognised members included; props that the component's declared props schema does not accept make the resource an unsupported capability; output names are non-empty; a `custom` answer is closed at its top level, outside the rule that a receiver ignores members it does not recognise; a text grid whose every cell is blank is no answer, sent by omission, once its keys and cells pass the membership and shape rules, which come first; a blank text grid cell is kept as `null`; `otherSpecify` is not declared on a `textGrid` row or column; a component shows no text of its own and no prop as text; a component loads or navigates to a URL from a prop only when it is an absolute `https:` URL (loopback `http:` in local development) and never repairs one, as a client does for a content URL. Additive: a client written earlier treats the new kinds as unknown kinds. |
+| 2026-12-28 | Current-screen state and confirmation, typed opt-outs, grouped choices, ranked write-ins, date precision, grid changes, highlight units and recording uploads. Breaking draft renames include `cols` to `columns`, `colSum` to `columnSum` and MaxDiff labels to `mostLabel` and `leastLabel`. |
 
 ## References
 
@@ -1077,7 +1291,7 @@ is a different mechanism with its own
 `GET /.well-known/osp-configuration` returns HTTP 200 JSON conforming to
 `Discovery`. It advertises canonical `server_identity` and a `versions` array.
 Each entry supplies an `osp_version` (the major version, a non-negative integer such as `0`), absolute `endpoints` for `init`, `advance`,
-`back`, `resource_types` and optional extension identifiers (`extensions`, URI strings).
+`back` and optionally `recordings`, a list of `resource_types` and optional extension identifiers (`extensions`, URI strings).
 Versions MUST be unique. Server discovery is optional for the
 session surface; an absent endpoint means use explicitly configured endpoints, not automatic
 inference or credential probing. Advertising capability is not verified conformance,

@@ -2398,7 +2398,7 @@
   },
   {
     "id": "text-grid-rows-only-accepted",
-    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without cols, whose noAnswer code is none; no cell is required",
+    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without columns, whose noAnswer code is none; no cell is required",
     "request": {
       "method": "POST",
       "path": "/v1/sessions/advance",
@@ -2445,7 +2445,7 @@
         }
       },
       "assertions": [
-        "Without cols each row holds one cell",
+        "Without columns each row holds one cell",
         "Row idea3, left out, is blank like row idea2",
         "The answer is stored as {\"idea1\":\"More shade\",\"idea2\":null,\"idea3\":null}: rows idea2 and idea3 are stored as null, whichever form they were sent in"
       ]
@@ -2453,7 +2453,7 @@
   },
   {
     "id": "text-grid-no-answer",
-    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without cols, whose noAnswer code is none",
+    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without columns, whose noAnswer code is none",
     "request": {
       "method": "POST",
       "path": "/v1/sessions/advance",
@@ -2601,7 +2601,7 @@
   },
   {
     "id": "text-grid-object-for-cell",
-    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without cols, whose noAnswer code is none",
+    "given": "Current token is example-screen; Ideas is the textGrid of the resource-textGrid-rows-only fixture, without columns, whose noAnswer code is none",
     "request": {
       "method": "POST",
       "path": "/v1/sessions/advance",
@@ -2640,7 +2640,7 @@
         ]
       },
       "assertions": [
-        "Without cols a row holds one cell, not an object of cells",
+        "Without columns a row holds one cell, not an object of cells",
         "Screen and answers unchanged"
       ]
     }
@@ -2923,7 +2923,7 @@
         ]
       },
       "assertions": [
-        "With cols, row first must be an object of cells or null, so a string there is invalid_type although it is empty",
+        "With columns, row first must be an object of cells or null, so a string there is invalid_type although it is empty",
         "Shape is checked before the every-cell-blank rule: the answer is not taken as no answer, as an optional Contacts left out would be",
         "Screen and answers unchanged"
       ]
@@ -3854,5 +3854,1244 @@
       "Fetching the picture sends neither the session token nor the link identifier, nor a cookie or header carrying either",
       "Client submits exactly the outputs the component records, without adding, dropping, renaming or converting any"
     ]
+  },
+  {
+    "id": "confirm-custom",
+    "given": "The custom-map resource is on page map. The proposed point triggers one confirmation.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Point": {
+            "x": 0,
+            "y": 1
+          }
+        },
+        "idempotency_key": "review-point"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "review",
+          "screen_index": 2,
+          "page_id": "map",
+          "resources": [
+            {
+              "kind": "custom",
+              "name": "Point",
+              "component": "example/position-map",
+              "prompt": "Where would you place the product?",
+              "props": {
+                "steps": 5
+              },
+              "outputs": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "initial": {
+                "x": 0,
+                "y": 1
+              }
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "advance_label": "Next",
+            "back": true,
+            "back_label": "Back"
+          },
+          "confirmation": [
+            {
+              "field": "Point",
+              "message": "Keep this position?"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        "No answer or navigation commits. The earlier screen token is stale."
+      ]
+    }
+  },
+  {
+    "id": "confirm-replay",
+    "given": "The review-point response was lost and its replay is retained.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Point": {
+            "x": 0,
+            "y": 1
+          }
+        },
+        "idempotency_key": "review-point"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "review",
+          "screen_index": 2,
+          "page_id": "map",
+          "resources": [
+            {
+              "kind": "custom",
+              "name": "Point",
+              "component": "example/position-map",
+              "prompt": "Where would you place the product?",
+              "props": {
+                "steps": 5
+              },
+              "outputs": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "initial": {
+                "x": 0,
+                "y": 1
+              }
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "advance_label": "Next",
+            "back": true,
+            "back_label": "Back"
+          },
+          "confirmation": [
+            {
+              "field": "Point",
+              "message": "Keep this position?"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        "Return the same prompt and screen token. No confirmation is acknowledged."
+      ]
+    }
+  },
+  {
+    "id": "confirm-resume",
+    "given": "The session is awaiting confirmation.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/init",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "review",
+          "screen_index": 2,
+          "page_id": "map",
+          "resources": [
+            {
+              "kind": "custom",
+              "name": "Point",
+              "component": "example/position-map",
+              "prompt": "Where would you place the product?",
+              "props": {
+                "steps": 5
+              },
+              "outputs": {
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "initial": {
+                "x": 0,
+                "y": 1
+              }
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "advance_label": "Next",
+            "back": true,
+            "back_label": "Back"
+          },
+          "confirmation": [
+            {
+              "field": "Point",
+              "message": "Keep this position?"
+            }
+          ]
+        }
+      },
+      "assertions": [
+        "Resume restores the proposed point and message."
+      ]
+    }
+  },
+  {
+    "id": "confirm-edited",
+    "given": "The confirmation is pending. The new point is valid.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "review",
+        "answers": {
+          "Point": {
+            "x": 0.5,
+            "y": 1
+          }
+        },
+        "confirm": true,
+        "idempotency_key": "edit-point"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Check the edited outputs and commit only the edited point."
+      ]
+    }
+  },
+  {
+    "id": "confirm-unchanged",
+    "given": "The confirmation is pending.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "review",
+        "answers": {
+          "Point": {
+            "x": 0,
+            "y": 1
+          }
+        },
+        "confirm": true,
+        "idempotency_key": "accept-point"
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Accept the reviewed point once without re-prompting."
+      ]
+    }
+  },
+  {
+    "id": "confirm-invalid",
+    "given": "The confirmation is pending.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "review",
+        "answers": {
+          "Point": {
+            "x": 2,
+            "y": 1
+          }
+        },
+        "confirm": true
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Point",
+            "code": "out_of_range",
+            "message": "Choose a point inside the map."
+          }
+        ]
+      },
+      "assertions": [
+        "Revalidate edited outputs. The proposal remains pending."
+      ]
+    }
+  },
+  {
+    "id": "confirm-missing",
+    "given": "The confirmation is pending.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "review",
+        "answers": {
+          "Point": {
+            "x": 0,
+            "y": 1
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 400,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "invalid_request",
+        "message": "Review the confirmation first."
+      },
+      "assertions": [
+        "Never commit through a client that ignored the confirmation."
+      ]
+    }
+  },
+  {
+    "id": "highlight-valid",
+    "given": "The highlight resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Claim": {
+            "stains": "like"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "The wipe unit is unmarked."
+      ]
+    }
+  },
+  {
+    "id": "highlight-bad-marker",
+    "given": "The highlight resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Claim": {
+            "stains": "hidden"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Claim",
+            "code": "invalid_choice",
+            "message": "Use one of the available markers."
+          }
+        ]
+      },
+      "assertions": [
+        "No unoffered marker is accepted."
+      ]
+    }
+  },
+  {
+    "id": "rank-write-in-valid",
+    "given": "The rank-write-in resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Travel": [
+            {
+              "value": 3,
+              "otherText": "Ferry"
+            },
+            1
+          ]
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Keep Ferry first and Bus second."
+      ]
+    }
+  },
+  {
+    "id": "opt-out-valid",
+    "given": "The numeric-grid resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {},
+        "optOut": {
+          "Budget": 0
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Keep the numeric opt-out. No cell sum is checked."
+      ]
+    }
+  },
+  {
+    "id": "opt-out-conflict",
+    "given": "The numeric-grid resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Budget": {
+            "food": 60,
+            "1": 40
+          }
+        },
+        "optOut": {
+          "Budget": "0"
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Budget",
+            "code": "invalid_type",
+            "message": "Enter points or choose one alternative."
+          }
+        ]
+      },
+      "assertions": [
+        "Reject conflicting inputs before evaluating sums."
+      ]
+    }
+  },
+  {
+    "id": "disabled-change",
+    "given": "The scalar-draft resource is fixed at zero.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Cost": 10
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Cost",
+            "code": "constraint_failed",
+            "message": "This amount cannot be changed."
+          }
+        ]
+      },
+      "assertions": [
+        "The initial value stays zero."
+      ]
+    }
+  },
+  {
+    "id": "recording-advance",
+    "given": "The recording-audio resource is current. The respondent staged example-clip on this question instance.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Clip": "example-clip"
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Bind the staged recording to this answer only after validation."
+      ]
+    }
+  },
+  {
+    "id": "recording-foreign",
+    "given": "The recording-audio resource is current. The id belongs to another session.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Clip": "foreign-clip"
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Clip",
+            "code": "invalid_choice",
+            "message": "Please record again."
+          }
+        ]
+      },
+      "assertions": [
+        "Reject exactly as for an unknown id."
+      ]
+    }
+  },
+  {
+    "id": "highlight-bad-unit",
+    "given": "The highlight resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Claim": {
+            "other": "like"
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Claim",
+            "code": "invalid_choice",
+            "message": "Mark only the highlighted words."
+          }
+        ]
+      },
+      "assertions": [
+        "Only a keyed unit can be marked."
+      ]
+    }
+  },
+  {
+    "id": "checkbox-empty",
+    "given": "The optional-checkbox resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Picks": []
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Keep no answer for Picks."
+      ]
+    }
+  },
+  {
+    "id": "checkbox-omitted",
+    "given": "The optional-checkbox resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {}
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Keep no answer for Picks."
+      ]
+    }
+  },
+  {
+    "id": "checkbox-exclusive",
+    "given": "The optional-checkbox resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Picks": [
+            "none"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "Record the offered code none as an actual selection."
+      ]
+    }
+  },
+  {
+    "id": "rank-missing-write-in",
+    "given": "The rank-write-in resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Travel": [
+            3,
+            1
+          ]
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Travel",
+            "code": "required",
+            "message": "Please enter the other mode."
+          }
+        ]
+      },
+      "assertions": [
+        "Reject a ranked code missing its required write-in."
+      ]
+    }
+  },
+  {
+    "id": "opt-out-wrong-type",
+    "given": "The numeric-grid resource offers the number zero and string 0.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {},
+        "optOut": {
+          "Budget": false
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Budget",
+            "code": "invalid_choice",
+            "message": "Choose an available option."
+          }
+        ]
+      },
+      "assertions": [
+        "False is neither offered value."
+      ]
+    }
+  },
+  {
+    "id": "grid-flat",
+    "given": "The numeric-grid resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Budget": {
+            "food": 60,
+            "1": 40
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "example-final",
+          "screen_index": 4,
+          "resources": [
+            {
+              "kind": "terminate",
+              "name": "End",
+              "code": "finished",
+              "status": "complete",
+              "message": "Thank you"
+            }
+          ],
+          "actions": {
+            "advance": false,
+            "back": false
+          }
+        }
+      },
+      "assertions": [
+        "The two independent keys total 100."
+      ]
+    }
+  },
+  {
+    "id": "grid-sum",
+    "given": "The numeric-grid resource is current.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/advance",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {
+        "screen_token": "example-screen",
+        "answers": {
+          "Budget": {
+            "food": 60,
+            "1": 30
+          }
+        }
+      }
+    },
+    "expected": {
+      "status": 422,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "code": "validation_failed",
+        "message": "Check your answers.",
+        "validation": [
+          {
+            "field": "Budget",
+            "code": "constraint_failed",
+            "message": "Please allocate all 100 points."
+          }
+        ]
+      },
+      "assertions": [
+        "The two independent keys total 90."
+      ]
+    }
+  },
+  {
+    "id": "back-restores-grid",
+    "given": "Back is available. The earlier page has a submitted grid opt-out.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/sessions/back",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer example-session"
+      },
+      "body": {}
+    },
+    "expected": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "session_token": "example-session",
+        "mode": "live",
+        "debug": false,
+        "render_packet": {
+          "screen_token": "restored",
+          "screen_index": 2,
+          "page_id": "map",
+          "resources": [
+            {
+              "kind": "matrix",
+              "name": "Budget",
+              "prompt": "Share 100 points.",
+              "rows": [
+                {
+                  "value": 1,
+                  "label": "Food",
+                  "answerKey": "food"
+                },
+                {
+                  "value": "1",
+                  "label": "Travel"
+                }
+              ],
+              "matrixAnswer": {
+                "kind": "allocate",
+                "scalar": "integer",
+                "columnSum": {
+                  "target": 100
+                },
+                "suffix": " points"
+              },
+              "optOut": [
+                {
+                  "value": 0,
+                  "label": "Unknown"
+                },
+                {
+                  "value": "0",
+                  "label": "Prefer not to answer"
+                }
+              ],
+              "initialOptOut": 0
+            }
+          ],
+          "actions": {
+            "advance": true,
+            "advance_label": "Next",
+            "back": true,
+            "back_label": "Back"
+          }
+        }
+      },
+      "assertions": [
+        "Show the selected numeric alternative without any grid values."
+      ]
+    }
   }
 ]

@@ -1,0 +1,49 @@
+{
+  "session_token": "example-session",
+  "mode": "live",
+  "debug": false,
+  "render_packet": {
+    "screen_token": "review",
+    "screen_index": 2,
+    "page_id": "map",
+    "resources": [
+      {
+        "kind": "custom",
+        "name": "Point",
+        "component": "example/position-map",
+        "prompt": "Where would you place the product?",
+        "props": {
+          "steps": 5
+        },
+        "outputs": {
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "initial": {
+          "x": 0,
+          "y": 1
+        }
+      }
+    ],
+    "actions": {
+      "advance": true,
+      "advance_label": "Next",
+      "back": true,
+      "back_label": "Back"
+    },
+    "confirmation": [
+      {
+        "field": "Point",
+        "message": "Keep this position?"
+      }
+    ]
+  }
+}

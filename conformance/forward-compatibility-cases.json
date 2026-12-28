@@ -116,7 +116,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": [],
           "notes": "later member"
@@ -187,7 +189,7 @@
           "label": "Second"
         }
       ],
-      "cols": [
+      "columns": [
         {
           "value": "name",
           "label": "Name"

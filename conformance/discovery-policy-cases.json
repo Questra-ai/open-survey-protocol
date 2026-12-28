@@ -419,5 +419,44 @@
     },
     "valid": false,
     "local_development": false
+  },
+  {
+    "id": "refuse-delegated-recording-upload",
+    "expected_identity": "https://survey.example/",
+    "fetched_from": "https://survey.example/.well-known/osp-configuration",
+    "document": {
+      "server_identity": "https://survey.example/",
+      "versions": [
+        {
+          "osp_version": 0,
+          "endpoints": {
+            "init": "https://survey.example/v1/sessions/init",
+            "advance": "https://survey.example/v1/sessions/advance",
+            "back": "https://survey.example/v1/sessions/back",
+            "recordings": "https://other.example/v1/sessions/recordings"
+          },
+          "resource_types": [
+            "oneOf",
+            "manyOf",
+            "orderOf",
+            "cardSort",
+            "conjointPick",
+            "scalar",
+            "time",
+            "matrix",
+            "textGrid",
+            "maxdiffPick",
+            "present",
+            "videoResponse",
+            "custom",
+            "terminate",
+            "textHighlight",
+            "recording"
+          ],
+          "extensions": []
+        }
+      ]
+    },
+    "valid": false
   }
 ]

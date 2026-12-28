@@ -28,7 +28,7 @@
             "label": "Second"
           }
         ],
-        "cols": [
+        "columns": [
           {
             "value": "name",
             "label": "Name"

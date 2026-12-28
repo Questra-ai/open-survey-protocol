@@ -180,6 +180,45 @@ unknown kinds. This decides, within D05, the `time` answer format, the blank cel
 a text grid, a text grid with every cell blank, and a `null` answer to the three
 kinds.
 
+## Respondent inputs and review (2026-12-28)
+
+A packet describes the visible interaction. The engine resolves orders,
+wording, routing, checks, assignments and automatic answers. It sends one
+task at a time, including for research designs and generated follow-ups.
+No client receives a program to run.
+
+This draft changes the following contracts. Consumers of an earlier draft
+should coordinate client and engine updates before using these features.
+
+- Rename grid `cols` to `columns`, allocation `colSum` to `columnSum` and MaxDiff
+  `leftLabel` and `rightLabel` to `mostLabel` and `leastLabel`. The judgment stays
+  the same when a client changes layout. Grid row endpoints keep positional
+  names. Require resolved numeric sum targets, whole entry counts, unique
+  axis keys, nonempty choices and exact date forms. The date default is day.
+- Use groups for headings and the existing selection object for ranked
+  write-ins. Preserve pick order independently of display and rank order.
+  Treat an empty checkbox as unanswered. Offer multiple typed alternatives
+  with `optOut`. A separate submission map prevents a literal answer or grid
+  key from being mistaken for an opt-out. Existing unambiguous `noAnswer`
+  remains available. Use a pick matrix for card sorting.
+- Send only the current inputs' visible values, editability and localized
+  wording. A progress bar may omit text. Confirmation keeps proposed answers
+  under a fresh token. An explicit acknowledgment protects against a client
+  accidentally accepting a prompt it ignored. A successful retry restores
+  the prompt without acknowledging it. A component receives proposed or
+  restored outputs separately from its props.
+- A highlight uses stable unit keys so translations and reflow preserve the
+  meaning of each mark. A recording upload stages media on the session
+  service so advance can carry an opaque id. The server validates the media
+  and binds it to an instance. Retrying an upload can leave an unused copy
+  that must expire. The older video-only shape has no equivalent exchange.
+
+The field renames and stricter shapes break earlier draft senders. A client
+that ignores unfamiliar optional members cannot safely collect an answer
+that depends on them. Establish support before fielding. Never use an
+annotation to require a capability. Draft values and staged media contain
+respondent data and need the same protection as submitted answers.
+
 ## Scope of the catalog
 
 Inclusion of a resource kind in the shape catalog does not establish full
