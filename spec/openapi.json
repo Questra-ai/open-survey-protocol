@@ -126,7 +126,7 @@
       "post": {
         "operationId": "advance",
         "summary": "Submit current answers and advance",
-        "description": "See the Open Survey Protocol specification for state, credential and retry rules. Requires a session bearer. The server validates every answer against its resource on the current screen, and the answer to a custom resource against the outputs that resource declares; rejected answers yield 422.",
+        "description": "Submit current answers and typed optOut selections. The server validates them against this screen, including custom outputs. A 422 rejects the proposal. A 200 with confirmation retains it on this screen under a fresh token. Review or edit, then resubmit with confirm true and a new action key.",
         "security": [
           {
             "SessionBearer": []
@@ -144,7 +144,7 @@
         },
         "responses": {
           "200": {
-            "description": "Current, next, previous, or terminal screen",
+            "description": "Next or terminal screen, or current screen awaiting confirmation",
             "content": {
               "application/json": {
                 "schema": {
@@ -411,6 +411,175 @@
           }
         },
         "x-osp-status": "deferred"
+      }
+    },
+    "/v1/sessions/recordings": {
+      "post": {
+        "operationId": "uploadRecording",
+        "summary": "Stage an audio or video recording for one visible resource",
+        "description": "Upload to the same session service using the current screen token. The service checks media type, duration and ownership. Submit the returned id as the answer on advance. Upload alone never submits an answer or navigates.",
+        "security": [
+          {
+            "SessionBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "screen_token": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "screen_token",
+                  "field",
+                  "file"
+                ],
+                "additionalProperties": false
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "audio/*, video/*"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session-bound recording id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/RecordingResult"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "description": "Draft security requirement",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed upload or session state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "description": "Draft security requirement",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "description": "Draft security requirement",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale screen or concurrent change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "description": "Draft security requirement",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired preview session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "description": "Draft security requirement",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Recording refused for this field, including type or duration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/ValidationError"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "description": "Draft security requirement",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },

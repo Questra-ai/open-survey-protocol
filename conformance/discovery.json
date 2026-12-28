@@ -6,7 +6,8 @@
       "endpoints": {
         "init": "https://survey.example/v1/sessions/init",
         "advance": "https://survey.example/v1/sessions/advance",
-        "back": "https://survey.example/v1/sessions/back"
+        "back": "https://survey.example/v1/sessions/back",
+        "recordings": "https://survey.example/v1/sessions/recordings"
       },
       "resource_types": [
         "oneOf",
@@ -22,7 +23,9 @@
         "present",
         "videoResponse",
         "custom",
-        "terminate"
+        "terminate",
+        "textHighlight",
+        "recording"
       ],
       "extensions": []
     }

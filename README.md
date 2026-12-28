@@ -8,6 +8,35 @@ validation, routing and termination. It sends the client only the current screen
 resources, as a render packet, and the client renders them and sends answers back.
 OSP does not require a particular authoring language, engine, database or UI.
 
+Start with the [resource and answer catalog](spec/osp.md#typed-resources-and-answers).
+A [pending confirmation](conformance/session-confirmation.json) shows how a
+client can restore a custom interaction and ask for review. For media input,
+[recording uploads](spec/osp.md#recording-answers) stage the file separately
+from the answer. See [draft changes](spec/history.md#respondent-inputs-and-review-2026-12-28)
+when updating an older implementation.
+
+## From a survey definition to a packet
+
+An engine using [Open Survey Language](https://github.com/Questra-ai/open-survey-language)
+can use these mappings. A client needs no access to that definition.
+
+| Visible interaction | OSP resource |
+| --- | --- |
+| `radio`, `checkbox`, `rank` | `oneOf`, `manyOf`, `orderOf` |
+| `text`, `number`, `date` | `scalar` with the corresponding type, including `integer` for whole numbers |
+| `textList`, `numberList` | `scalar` with `repeat` |
+| `radioGrid`, `checkboxGrid` | `matrix` with `pickOne` or `pickMany`, also for card sorting |
+| `numberGrid` | `matrix` with `rate` or `allocate` |
+| `maxdiff`, `conjoint` | `maxdiffPick`, `conjointPick` for the current task |
+| `time`, `textGrid`, `textHighlight`, `recording`, `custom` | Same kind, with resolved inputs |
+| A generated `aiFollowUp` turn | Text `scalar` |
+| `display`, final outcome | `present`, `terminate` |
+
+Use [annotations](spec/osp.md#annotations) for presentation that preserves
+the standard answer. Use [custom](spec/osp.md#custom-resources) when a
+registered component collects its own named outputs. Never send executable
+logic or unshown choices to either.
+
 ## What is here
 
 | Path | Contents |

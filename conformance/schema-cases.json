@@ -318,7 +318,7 @@
           "label": "Row"
         }
       ],
-      "cols": [
+      "columns": [
         {
           "value": 1,
           "label": "One"
@@ -358,8 +358,8 @@
           "label": "No"
         }
       ],
-      "leftLabel": "Most",
-      "rightLabel": "Least"
+      "mostLabel": "Most",
+      "leastLabel": "Least"
     }
   },
   {
@@ -420,8 +420,8 @@
           "label": "Two"
         }
       ],
-      "leftLabel": "<strong>Most</strong> important",
-      "rightLabel": "<strong>Least</strong> important"
+      "mostLabel": "<strong>Most</strong> important",
+      "leastLabel": "<strong>Least</strong> important"
     }
   },
   {
@@ -1276,7 +1276,7 @@
           "label": "Second"
         }
       ],
-      "cols": [
+      "columns": [
         {
           "value": "name",
           "label": "Name"
@@ -1673,7 +1673,9 @@
             "present",
             "videoResponse",
             "custom",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -1751,7 +1753,7 @@
   {
     "id": "other-specify-on-orderOf",
     "schema": "Resource",
-    "valid": false,
+    "valid": true,
     "value": {
       "kind": "orderOf",
       "name": "Q_rank",
@@ -1802,7 +1804,7 @@
           }
         }
       ],
-      "cols": [
+      "columns": [
         {
           "value": 1,
           "label": "Yes"
@@ -2004,7 +2006,7 @@
       "kind": "textGrid",
       "name": "Contacts",
       "prompt": "Who would you ask for advice?",
-      "cols": [
+      "columns": [
         {
           "value": "name",
           "label": "Name"
@@ -2017,7 +2019,7 @@
     }
   },
   {
-    "id": "text-grid-empty-cols",
+    "id": "text-grid-empty-columns",
     "schema": "Resource",
     "valid": false,
     "value": {
@@ -2034,7 +2036,7 @@
           "label": "Second"
         }
       ],
-      "cols": []
+      "columns": []
     }
   },
   {
@@ -2055,7 +2057,7 @@
           "label": "Second"
         }
       ],
-      "cols": [
+      "columns": [
         {
           "value": "name",
           "label": "Name"
@@ -2091,7 +2093,7 @@
           }
         }
       ],
-      "cols": [
+      "columns": [
         {
           "value": "name",
           "label": "Name"
@@ -3550,7 +3552,7 @@
   {
     "id": "progress-without-text",
     "schema": "Progress",
-    "valid": false,
+    "valid": true,
     "value": {
       "fraction": 0.5
     }
@@ -3589,7 +3591,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -3629,7 +3633,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -3661,7 +3667,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -3693,7 +3701,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -3725,7 +3735,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -3758,7 +3770,9 @@
             "present",
             "videoResponse",
             "terminate",
-            "image"
+            "image",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -3790,7 +3804,9 @@
             "maxdiffPick",
             "present",
             "videoResponse",
-            "terminate"
+            "terminate",
+            "textHighlight",
+            "recording"
           ],
           "extensions": []
         }
@@ -4161,6 +4177,1586 @@
         }
       },
       "redirect_url": "https://panel.example/return?status=complete&pid=example-panelist"
+    }
+  },
+  {
+    "id": "rank-write-in",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "orderOf",
+      "name": "Travel",
+      "prompt": "Rank your usual modes of travel.",
+      "min": 1,
+      "max": 2,
+      "choices": [
+        {
+          "label": "Public transport",
+          "choices": [
+            {
+              "value": 1,
+              "label": "Bus"
+            },
+            {
+              "value": 2,
+              "label": "Train"
+            }
+          ]
+        },
+        {
+          "value": 3,
+          "label": "Other",
+          "otherSpecify": {
+            "required": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "rank-write-in-nested-group",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "orderOf",
+      "name": "Travel",
+      "prompt": "Rank your usual modes of travel.",
+      "min": 1,
+      "max": 2,
+      "choices": [
+        {
+          "label": "All",
+          "choices": [
+            {
+              "label": "Public transport",
+              "choices": [
+                {
+                  "value": 1,
+                  "label": "Bus"
+                },
+                {
+                  "value": 2,
+                  "label": "Train"
+                }
+              ]
+            },
+            {
+              "value": 3,
+              "label": "Other",
+              "otherSpecify": {
+                "required": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "rank-write-in-empty-group",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "orderOf",
+      "name": "Travel",
+      "prompt": "Rank your usual modes of travel.",
+      "min": 1,
+      "max": 2,
+      "choices": [
+        {
+          "label": "Empty",
+          "choices": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "rank-write-in-bad-limit",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "orderOf",
+      "name": "Travel",
+      "prompt": "Rank your usual modes of travel.",
+      "min": 1,
+      "max": 0,
+      "choices": [
+        {
+          "label": "Public transport",
+          "choices": [
+            {
+              "value": 1,
+              "label": "Bus"
+            },
+            {
+              "value": 2,
+              "label": "Train"
+            }
+          ]
+        },
+        {
+          "value": 3,
+          "label": "Other",
+          "otherSpecify": {
+            "required": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "rank-answer",
+    "schema": "SelectionListAnswer",
+    "valid": true,
+    "value": [
+      {
+        "value": 3,
+        "otherText": "Ferry"
+      },
+      1
+    ]
+  },
+  {
+    "id": "rank-missing-text",
+    "schema": "SelectionListAnswer",
+    "valid": false,
+    "value": [
+      {
+        "value": 3
+      },
+      1
+    ]
+  },
+  {
+    "id": "scalar-draft",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "scalar",
+      "name": "Cost",
+      "scalar": "number",
+      "prefix": "$",
+      "suffix": " per month",
+      "placeholder": "Amount",
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ],
+      "initial": 0,
+      "disabled": true
+    }
+  },
+  {
+    "id": "scalar-draft-dual-draft",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Cost",
+      "scalar": "number",
+      "prefix": "$",
+      "suffix": " per month",
+      "placeholder": "Amount",
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ],
+      "initial": 0,
+      "disabled": true,
+      "initialOptOut": 0
+    }
+  },
+  {
+    "id": "scalar-draft-bad-initial",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Cost",
+      "scalar": "number",
+      "prefix": "$",
+      "suffix": " per month",
+      "placeholder": "Amount",
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ],
+      "initial": "0",
+      "disabled": true
+    }
+  },
+  {
+    "id": "scalar-draft-legacy-too",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Cost",
+      "scalar": "number",
+      "prefix": "$",
+      "suffix": " per month",
+      "placeholder": "Amount",
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ],
+      "initial": 0,
+      "disabled": true,
+      "noAnswer": {
+        "code": "n",
+        "label": "Unknown"
+      }
+    }
+  },
+  {
+    "id": "scalar-draft-invalid-opt-out",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Cost",
+      "scalar": "number",
+      "prefix": "$",
+      "suffix": " per month",
+      "placeholder": "Amount",
+      "optOut": [
+        {
+          "value": null,
+          "label": "Skip"
+        }
+      ],
+      "initial": 0,
+      "disabled": true
+    }
+  },
+  {
+    "id": "date-month",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "scalar",
+      "name": "Visit",
+      "scalar": "date",
+      "precision": "month",
+      "initial": "2026-12"
+    }
+  },
+  {
+    "id": "date-month-units",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Visit",
+      "scalar": "date",
+      "precision": "month",
+      "initial": "2026-12",
+      "prefix": "USD"
+    }
+  },
+  {
+    "id": "date-month-bad-precision",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Visit",
+      "scalar": "date",
+      "precision": "week",
+      "initial": "2026-12"
+    }
+  },
+  {
+    "id": "date-month-bad-initial",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Visit",
+      "scalar": "date",
+      "precision": "month",
+      "initial": "2026-13"
+    }
+  },
+  {
+    "id": "date-zone",
+    "schema": "DateAnswer",
+    "valid": false,
+    "value": "2026-12-10T11:11Z"
+  },
+  {
+    "id": "date-seconds",
+    "schema": "DateAnswer",
+    "valid": true,
+    "value": "2026-12-10T11:11:22"
+  },
+  {
+    "id": "non-date-precision",
+    "schema": "scalar",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Cost",
+      "scalar": "number",
+      "prefix": "$",
+      "suffix": " per month",
+      "placeholder": "Amount",
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ],
+      "initial": 0,
+      "disabled": true,
+      "precision": "month"
+    }
+  },
+  {
+    "id": "repeat-drafts",
+    "schema": "scalar",
+    "valid": true,
+    "value": {
+      "kind": "scalar",
+      "name": "Amounts",
+      "scalar": "integer",
+      "repeat": {
+        "min": 1,
+        "max": 4
+      },
+      "initial": [
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "id": "time-opt-out",
+    "schema": "time",
+    "valid": true,
+    "value": {
+      "kind": "time",
+      "name": "Wake",
+      "precision": "minute",
+      "placeholder": "hh:mm",
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ],
+      "initialOptOut": "0"
+    }
+  },
+  {
+    "id": "absent-opt-out",
+    "schema": "time",
+    "valid": false,
+    "value": {
+      "kind": "time",
+      "name": "Wake",
+      "precision": "minute",
+      "initialOptOut": "0"
+    }
+  },
+  {
+    "id": "numeric-grid",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "matrix",
+      "name": "Budget",
+      "prompt": "Share 100 points.",
+      "rows": [
+        {
+          "value": 1,
+          "label": "Food",
+          "answerKey": "food"
+        },
+        {
+          "value": "1",
+          "label": "Travel"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "allocate",
+        "scalar": "integer",
+        "columnSum": {
+          "target": 100
+        },
+        "suffix": " points"
+      },
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "numeric-grid-needs-columns",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Budget",
+      "prompt": "Share 100 points.",
+      "rows": [
+        {
+          "value": 1,
+          "label": "Food",
+          "answerKey": "food"
+        },
+        {
+          "value": "1",
+          "label": "Travel"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "allocate",
+        "scalar": "integer",
+        "rowSum": {
+          "target": 100
+        }
+      },
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "numeric-grid-no-key",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Budget",
+      "prompt": "Share 100 points.",
+      "rows": [
+        {
+          "value": 1,
+          "label": "Food"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "allocate",
+        "scalar": "integer",
+        "columnSum": {
+          "target": 100
+        },
+        "suffix": " points"
+      },
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "numeric-grid-expression",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Budget",
+      "prompt": "Share 100 points.",
+      "rows": [
+        {
+          "value": 1,
+          "label": "Food",
+          "answerKey": "food"
+        },
+        {
+          "value": "1",
+          "label": "Travel"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "allocate",
+        "scalar": "number",
+        "columnSum": {
+          "target": "cost.value"
+        }
+      },
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "numeric-grid-flat",
+    "schema": "MatrixAllocateAnswer",
+    "valid": true,
+    "value": {
+      "food": 60,
+      "1": 40
+    }
+  },
+  {
+    "id": "numeric-grid-blanks",
+    "schema": "MatrixAllocateAnswer",
+    "valid": true,
+    "value": {
+      "food": {
+        "Jan": 0,
+        "Feb": null
+      }
+    }
+  },
+  {
+    "id": "numeric-grid-mixed",
+    "schema": "MatrixAllocateAnswer",
+    "valid": false,
+    "value": {
+      "food": 60,
+      "1": {
+        "Jan": 40
+      }
+    }
+  },
+  {
+    "id": "grouped-grid",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "matrix",
+      "name": "Sort",
+      "rows": [
+        {
+          "label": "Food",
+          "choices": [
+            {
+              "value": "taste",
+              "label": "Taste",
+              "leftLabel": "Mild",
+              "rightLabel": "Hot"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No",
+          "exclusive": true
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickMany",
+        "columnMax": 2
+      },
+      "annotations": {
+        "osl/widget": "cardSort"
+      }
+    }
+  },
+  {
+    "id": "grouped-grid-no-columns",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Sort",
+      "rows": [
+        {
+          "label": "Food",
+          "choices": [
+            {
+              "value": "taste",
+              "label": "Taste",
+              "leftLabel": "Mild",
+              "rightLabel": "Hot"
+            }
+          ]
+        }
+      ],
+      "columns": [],
+      "matrixAnswer": {
+        "kind": "pickMany",
+        "columnMax": 2
+      },
+      "annotations": {
+        "osl/widget": "cardSort"
+      }
+    }
+  },
+  {
+    "id": "grouped-grid-bad-opt",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Sort",
+      "rows": [
+        {
+          "label": "Food",
+          "choices": [
+            {
+              "value": "taste",
+              "label": "Taste",
+              "leftLabel": "Mild",
+              "rightLabel": "Hot"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "value": "yes",
+          "label": "Yes"
+        },
+        {
+          "value": "no",
+          "label": "No",
+          "exclusive": true
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickMany",
+        "columnMax": 2
+      },
+      "annotations": {
+        "osl/widget": "cardSort"
+      },
+      "optOut": [
+        {
+          "value": 0,
+          "label": "Unknown"
+        },
+        {
+          "value": "0",
+          "label": "Prefer not to answer"
+        }
+      ]
+    }
+  },
+  {
+    "id": "grouped-grid-bad-axis",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Sort",
+      "rows": [
+        {
+          "label": "Food",
+          "choices": [
+            {
+              "value": "taste",
+              "label": "Taste",
+              "leftLabel": "Mild",
+              "rightLabel": "Hot"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "value": "x",
+          "label": "X",
+          "leftLabel": "Poor"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickMany",
+        "columnMax": 2
+      },
+      "annotations": {
+        "osl/widget": "cardSort"
+      }
+    }
+  },
+  {
+    "id": "pick-needs-columns",
+    "schema": "matrix",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Sort",
+      "rows": [
+        {
+          "label": "Food",
+          "choices": [
+            {
+              "value": "taste",
+              "label": "Taste",
+              "leftLabel": "Mild",
+              "rightLabel": "Hot"
+            }
+          ]
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickMany",
+        "columnMax": 2
+      },
+      "annotations": {
+        "osl/widget": "cardSort"
+      }
+    }
+  },
+  {
+    "id": "highlight",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "textHighlight",
+      "name": "Claim",
+      "prompt": "Mark the words you like in green.",
+      "segments": [
+        {
+          "content": "Removes "
+        },
+        {
+          "key": "stains",
+          "content": "<strong>tough stains</strong>"
+        },
+        {
+          "content": " in "
+        },
+        {
+          "key": "wipe",
+          "content": "one wipe"
+        }
+      ],
+      "markers": [
+        {
+          "value": "like",
+          "label": "Like",
+          "color": "#39B54A"
+        }
+      ],
+      "min": 1
+    }
+  },
+  {
+    "id": "highlight-bad-color",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textHighlight",
+      "name": "Claim",
+      "prompt": "Mark the words you like in green.",
+      "segments": [
+        {
+          "content": "Removes "
+        },
+        {
+          "key": "stains",
+          "content": "<strong>tough stains</strong>"
+        },
+        {
+          "content": " in "
+        },
+        {
+          "key": "wipe",
+          "content": "one wipe"
+        }
+      ],
+      "markers": [
+        {
+          "value": "like",
+          "label": "Like",
+          "color": "green"
+        }
+      ],
+      "min": 1
+    }
+  },
+  {
+    "id": "highlight-bad-key",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textHighlight",
+      "name": "Claim",
+      "prompt": "Mark the words you like in green.",
+      "segments": [
+        {
+          "key": "a",
+          "content": "A"
+        },
+        {
+          "key": "1",
+          "content": "B"
+        }
+      ],
+      "markers": [
+        {
+          "value": "like",
+          "label": "Like",
+          "color": "#39B54A"
+        }
+      ],
+      "min": 1
+    }
+  },
+  {
+    "id": "highlight-one-unit",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textHighlight",
+      "name": "Claim",
+      "prompt": "Mark the words you like in green.",
+      "segments": [
+        {
+          "content": "Removes "
+        },
+        {
+          "key": "stains",
+          "content": "<strong>tough stains</strong>"
+        },
+        {
+          "content": " in "
+        }
+      ],
+      "markers": [
+        {
+          "value": "like",
+          "label": "Like",
+          "color": "#39B54A"
+        }
+      ],
+      "min": 1
+    }
+  },
+  {
+    "id": "highlight-empty-markers",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textHighlight",
+      "name": "Claim",
+      "prompt": "Mark the words you like in green.",
+      "segments": [
+        {
+          "content": "Removes "
+        },
+        {
+          "key": "stains",
+          "content": "<strong>tough stains</strong>"
+        },
+        {
+          "content": " in "
+        },
+        {
+          "key": "wipe",
+          "content": "one wipe"
+        }
+      ],
+      "markers": [],
+      "min": 1
+    }
+  },
+  {
+    "id": "highlight-raw-source",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "textHighlight",
+      "name": "Claim",
+      "prompt": "Mark the words you like in green.",
+      "segments": [
+        {
+          "content": "Removes "
+        },
+        {
+          "key": "stains",
+          "content": "<strong>tough stains</strong>"
+        },
+        {
+          "content": " in "
+        },
+        {
+          "key": "wipe",
+          "content": "one wipe"
+        }
+      ],
+      "markers": [
+        {
+          "value": "like",
+          "label": "Like",
+          "color": "#39B54A"
+        }
+      ],
+      "min": 1,
+      "text": "[a](#a)"
+    }
+  },
+  {
+    "id": "highlight-answer",
+    "schema": "TextHighlightAnswer",
+    "valid": true,
+    "value": {
+      "stains": "like"
+    }
+  },
+  {
+    "id": "highlight-null",
+    "schema": "TextHighlightAnswer",
+    "valid": false,
+    "value": {
+      "wipe": null
+    }
+  },
+  {
+    "id": "highlight-empty",
+    "schema": "TextHighlightAnswer",
+    "valid": false,
+    "value": {}
+  },
+  {
+    "id": "recording-audio",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "recording",
+      "name": "Clip",
+      "prompt": "Describe your experience.",
+      "audioOnly": true,
+      "minSeconds": 2,
+      "maxSeconds": 90,
+      "labels": {
+        "record": "Record",
+        "stop": "Stop",
+        "play": "Play",
+        "pause": "Pause",
+        "retry": "Try again"
+      },
+      "optOut": [
+        {
+          "value": "tech",
+          "label": "I cannot record"
+        }
+      ]
+    }
+  },
+  {
+    "id": "recording-audio-no-controls",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "recording",
+      "name": "Clip",
+      "prompt": "Describe your experience.",
+      "audioOnly": true,
+      "minSeconds": 2,
+      "maxSeconds": 90,
+      "labels": {},
+      "optOut": [
+        {
+          "value": "tech",
+          "label": "I cannot record"
+        }
+      ]
+    }
+  },
+  {
+    "id": "recording-audio-duration",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "recording",
+      "name": "Clip",
+      "prompt": "Describe your experience.",
+      "audioOnly": true,
+      "minSeconds": -1,
+      "maxSeconds": 90,
+      "labels": {
+        "record": "Record",
+        "stop": "Stop",
+        "play": "Play",
+        "pause": "Pause",
+        "retry": "Try again"
+      },
+      "optOut": [
+        {
+          "value": "tech",
+          "label": "I cannot record"
+        }
+      ]
+    }
+  },
+  {
+    "id": "recording-audio-transcript",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "recording",
+      "name": "Clip",
+      "prompt": "Describe your experience.",
+      "audioOnly": true,
+      "minSeconds": 2,
+      "maxSeconds": 90,
+      "labels": {
+        "record": "Record",
+        "stop": "Stop",
+        "play": "Play",
+        "pause": "Pause",
+        "retry": "Try again"
+      },
+      "optOut": [
+        {
+          "value": "tech",
+          "label": "I cannot record"
+        }
+      ],
+      "transcript": true
+    }
+  },
+  {
+    "id": "recording-video",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "recording",
+      "name": "Clip",
+      "prompt": "Describe your experience.",
+      "audioOnly": false,
+      "minSeconds": 2,
+      "maxSeconds": 90,
+      "labels": {
+        "record": "Record",
+        "stop": "Stop",
+        "play": "Play",
+        "pause": "Pause",
+        "retry": "Try again"
+      },
+      "optOut": [
+        {
+          "value": "tech",
+          "label": "I cannot record"
+        }
+      ]
+    }
+  },
+  {
+    "id": "recording-uploaded",
+    "schema": "RecordingResult",
+    "valid": true,
+    "value": {
+      "id": "example-clip"
+    }
+  },
+  {
+    "id": "recording-client-duration",
+    "schema": "RecordingResult",
+    "valid": false,
+    "value": {
+      "id": "example-clip",
+      "seconds": 9
+    }
+  },
+  {
+    "id": "recording-empty",
+    "schema": "RecordingAnswer",
+    "valid": false,
+    "value": ""
+  },
+  {
+    "id": "progress-placement",
+    "schema": "Progress",
+    "valid": true,
+    "value": {
+      "position": "bottom",
+      "fraction": 0.4
+    }
+  },
+  {
+    "id": "progress-position-only",
+    "schema": "Progress",
+    "valid": false,
+    "value": {
+      "position": "top"
+    }
+  },
+  {
+    "id": "opt-out-request",
+    "schema": "AdvanceRequest",
+    "valid": true,
+    "value": {
+      "screen_token": "s",
+      "answers": {},
+      "optOut": {
+        "Cost": 0
+      }
+    }
+  },
+  {
+    "id": "opt-out-list-answer",
+    "schema": "AdvanceRequest",
+    "valid": false,
+    "value": {
+      "screen_token": "s",
+      "answers": {},
+      "optOut": {
+        "Cost": [
+          0
+        ]
+      }
+    }
+  },
+  {
+    "id": "invalid-confirm",
+    "schema": "AdvanceRequest",
+    "valid": false,
+    "value": {
+      "screen_token": "s",
+      "answers": {},
+      "confirm": false
+    }
+  },
+  {
+    "id": "custom-map",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "custom",
+      "name": "Point",
+      "component": "example/position-map",
+      "prompt": "Where would you place the product?",
+      "props": {
+        "steps": 5
+      },
+      "outputs": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  },
+  {
+    "id": "custom-map-empty-draft",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Point",
+      "component": "example/position-map",
+      "prompt": "Where would you place the product?",
+      "props": {
+        "steps": 5
+      },
+      "outputs": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "initial": {}
+    }
+  },
+  {
+    "id": "custom-map-logic",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "custom",
+      "name": "Point",
+      "component": "example/position-map",
+      "prompt": "Where would you place the product?",
+      "props": {
+        "steps": 5
+      },
+      "outputs": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "when": "hidden.value"
+    }
+  },
+  {
+    "id": "confirmation-empty",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "review",
+      "screen_index": 2,
+      "page_id": "map",
+      "resources": [
+        {
+          "kind": "custom",
+          "name": "Point",
+          "component": "example/position-map",
+          "prompt": "Where would you place the product?",
+          "props": {
+            "steps": 5
+          },
+          "outputs": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "initial": {
+            "x": 0,
+            "y": 1
+          }
+        }
+      ],
+      "actions": {
+        "advance": true,
+        "advance_label": "Next",
+        "back": true,
+        "back_label": "Back"
+      },
+      "confirmation": []
+    }
+  },
+  {
+    "id": "confirmation-locked",
+    "schema": "RenderPacket",
+    "valid": false,
+    "value": {
+      "screen_token": "review",
+      "screen_index": 2,
+      "page_id": "map",
+      "resources": [
+        {
+          "kind": "custom",
+          "name": "Point",
+          "component": "example/position-map",
+          "prompt": "Where would you place the product?",
+          "props": {
+            "steps": 5
+          },
+          "outputs": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "initial": {
+            "x": 0,
+            "y": 1
+          }
+        }
+      ],
+      "actions": {
+        "advance": false,
+        "back": true,
+        "back_label": "Back"
+      },
+      "confirmation": [
+        {
+          "field": "Point",
+          "message": "Keep this position?"
+        }
+      ]
+    }
+  },
+  {
+    "id": "confirmation-rule",
+    "schema": "Confirmation",
+    "valid": false,
+    "value": {
+      "field": "Point",
+      "message": "Keep?",
+      "when": "Point.x == 0"
+    }
+  },
+  {
+    "id": "optional-checkbox",
+    "schema": "Resource",
+    "valid": true,
+    "value": {
+      "kind": "manyOf",
+      "name": "Picks",
+      "choices": [
+        {
+          "value": "bus",
+          "label": "Bus"
+        },
+        {
+          "value": "train",
+          "label": "Train"
+        },
+        {
+          "value": "none",
+          "label": "None",
+          "exclusive": true
+        }
+      ],
+      "optional": true
+    }
+  },
+  {
+    "id": "optional-checkbox-empty",
+    "schema": "Resource",
+    "valid": false,
+    "value": {
+      "kind": "manyOf",
+      "name": "Picks",
+      "choices": [],
+      "optional": true
+    }
+  },
+  {
+    "id": "unanswered-checkbox",
+    "schema": "SelectionListAnswer",
+    "valid": true,
+    "value": []
+  },
+  {
+    "id": "grouped-text-grid",
+    "schema": "textGrid",
+    "valid": true,
+    "value": {
+      "kind": "textGrid",
+      "name": "Notes",
+      "rows": [
+        {
+          "label": "Morning",
+          "choices": [
+            {
+              "value": "am",
+              "label": "Morning note"
+            }
+          ]
+        }
+      ],
+      "columns": [
+        {
+          "value": 1,
+          "label": "Note",
+          "answerKey": "first"
+        }
+      ],
+      "initial": {
+        "am": {
+          "first": "Hello"
+        }
+      }
+    }
+  },
+  {
+    "id": "scalar-initial-false",
+    "schema": "scalar",
+    "valid": true,
+    "value": {
+      "kind": "scalar",
+      "name": "Flag",
+      "scalar": "boolean",
+      "disabled": true,
+      "initial": false
+    }
+  },
+  {
+    "id": "scalar-initial-wrong-list",
+    "schema": "scalar",
+    "valid": false,
+    "value": {
+      "kind": "scalar",
+      "name": "Flag",
+      "scalar": "boolean",
+      "initial": [
+        false
+      ]
+    }
+  },
+  {
+    "id": "axis-missing-key",
+    "schema": "textGrid",
+    "valid": false,
+    "value": {
+      "kind": "textGrid",
+      "name": "Notes",
+      "rows": [
+        {
+          "value": "am",
+          "label": "Morning"
+        }
+      ],
+      "columns": [
+        {
+          "value": 1,
+          "label": "Note"
+        }
+      ]
+    }
+  },
+  {
+    "id": "matrix-legacy-columns",
+    "schema": "matrix",
+    "valid": false,
+    "value": {
+      "kind": "matrix",
+      "name": "Taste",
+      "rows": [
+        {
+          "value": "r",
+          "label": "R"
+        }
+      ],
+      "cols": [
+        {
+          "value": "c",
+          "label": "C"
+        }
+      ],
+      "matrixAnswer": {
+        "kind": "pickOne"
+      }
+    }
+  },
+  {
+    "id": "maxdiff-legacy-labels",
+    "schema": "maxdiffPick",
+    "valid": false,
+    "value": {
+      "kind": "maxdiffPick",
+      "name": "Best",
+      "items": [
+        {
+          "value": 1,
+          "label": "A"
+        },
+        {
+          "value": 2,
+          "label": "B"
+        }
+      ],
+      "leftLabel": "Most",
+      "rightLabel": "Least"
+    }
+  },
+  {
+    "id": "draft-no-traces",
+    "schema": "orderOf",
+    "valid": false,
+    "value": {
+      "kind": "orderOf",
+      "name": "Travel",
+      "prompt": "Rank your usual modes of travel.",
+      "min": 1,
+      "max": 2,
+      "choices": [
+        {
+          "label": "Public transport",
+          "choices": [
+            {
+              "value": 1,
+              "label": "Bus"
+            },
+            {
+              "value": 2,
+              "label": "Train"
+            }
+          ]
+        },
+        {
+          "value": 3,
+          "label": "Other",
+          "otherSpecify": {
+            "required": true
+          }
+        }
+      ],
+      "initial": [
+        {
+          "value": 3,
+          "otherText": "Walk",
+          "entryTrace": [
+            1,
+            2
+          ]
+        }
+      ]
     }
   }
 ]

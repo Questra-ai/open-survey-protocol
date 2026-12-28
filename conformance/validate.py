@@ -97,7 +97,7 @@ assert by_case['create-ignores-respondent-identity']['expected']['body'] == by_c
 for artifact in ['spec/schemas.json', 'spec/openapi.json', 'conformance/discovery.json', 'conformance/discovery-policy-cases.json', 'conformance/schema-cases.json', 'conformance/stateful-cases.json']:
     text = (ROOT / artifact).read_text()
     assert '0.1-draft' not in text.replace('"osp_version": "0.1-draft"', ''), artifact
-examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult'), ('session-complete-redirect.json', 'SessionResult'), ('session-custom.json', 'SessionResult')]
+examples = [('discovery.json', 'Discovery'), ('session-success.json', 'SessionResult'), ('session-not-yet-open.json', 'NoSessionResult'), ('session-annotated.json', 'SessionResult'), ('session-complete-redirect.json', 'SessionResult'), ('session-custom.json', 'SessionResult'), ('session-confirmation.json', 'SessionResult')]
 for filename, name in examples:
     Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(read(ROOT / 'conformance' / filename))
 
@@ -165,11 +165,15 @@ def check_packet(packet, where):
     actions = packet['actions']
     for action in ('advance', 'back'):
         assert not actions[action] or text(actions.get(action + '_label')), (where, action + '_label')
-    assert 'progress' not in packet or text(packet['progress']['text']), (where, 'progress')
+    if 'text' in packet.get('progress', {}):
+        assert text(packet['progress']['text']), (where, 'progress')
+    inputs = {r['name'] for r in packet['resources'] if r['kind'] not in ('present', 'terminate')}
+    for prompt in packet.get('confirmation', []):
+        assert prompt['field'] in inputs and text(prompt['message']), (where, 'confirmation')
     for resource in packet['resources']:
         if resource['kind'] == 'terminate':
             assert text(resource.get('message')), (where, 'terminal text')
-        for group in ('choices', 'rows', 'cols', 'items'):
+        for group in ('choices', 'rows', 'columns', 'items', 'markers', 'optOut'):
             assert all(text(entry['label']) for entry in resource.get(group, [])), (where, group)
 def check_error(body, where):
     assert text(body.get('code')) and text(body.get('message')), (where, 'code and message')
@@ -257,22 +261,19 @@ assert 'redirect_url' not in json.dumps(by_id['complete-without-redirect']['expe
 for required_case in ['redirect-http-not-loopback', 'redirect-relative', 'redirect-userinfo', 'redirect-javascript-scheme', 'redirect-on-non-terminal-resource']:
     assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
 
-# Other-specify: only oneOf and manyOf choices may declare it, and only they have the object answer.
-choice_refs = {}
+# Check the write-in boundary on both standalone choices and group members.
+other = {'value': 1, 'label': 'Other', 'otherSpecify': {'required': True}}
 for name in resource_kinds:
-    for member in ('choices', 'rows', 'cols', 'items'):
-        items = SCHEMA['$defs'][name]['properties'].get(member, {}).get('items')
-        if items is not None: choice_refs[(name, member)] = items['$ref'].split('/')[-1]
-assert {key for key, ref in choice_refs.items() if ref == 'Choice'} == {('oneOf', 'choices'), ('manyOf', 'choices')}, choice_refs
-assert set(choice_refs.values()) == {'Choice', 'PlainChoice'}, choice_refs
-# The specification lists, by name, every other kind with choices, rows, columns or items.
-plain_kinds = [name for name in resource_kinds if any(kind == name and ref == 'PlainChoice' for (kind, _), ref in choice_refs.items())]
-only_paragraph = prose(spec_text.split('**Only `oneOf` and `manyOf`.**')[1].split('\n\n')[0])
-listed_kinds = re.findall(r'`(\w+)`', re.search(r'of any other kind \(([^)]*)\)', only_paragraph).group(1))
-assert listed_kinds == plain_kinds, (listed_kinds, plain_kinds)
+    for member in ('choices', 'rows', 'columns', 'items'):
+        shape = SCHEMA['$defs'][name]['properties'].get(member)
+        if not shape: continue
+        validator = Draft202012Validator({**SCHEMA, **shape})
+        permits_write_in = name in ('oneOf', 'manyOf', 'orderOf')
+        assert validator.is_valid([other]) == permits_write_in, (name, member)
+        assert validator.is_valid([{'label': 'Group', 'choices': [other]}]) == permits_write_in, (name, member)
 assert set(SCHEMA['$defs']['Choice']['properties']['otherSpecify']['properties']) == {'prompt', 'required', 'entryTrace'}
 assert SCHEMA['$defs']['OtherSpecifyAnswer']['required'] == ['value', 'otherText']
-for required_case in ['other-specify-on-orderOf', 'other-specify-on-matrix-row', 'other-specify-answer-missing-text']:
+for required_case in ['other-specify-on-cardSort', 'other-specify-on-matrix-row', 'other-specify-answer-missing-text']:
     assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
 for required_case, code in [('other-specify-required-text-missing', 'required'), ('other-specify-object-for-plain-choice', 'invalid_type'), ('other-specify-trace-not-declared', 'invalid_type')]:
     assert by_id[required_case]['expected']['body']['validation'][0]['code'] == code, required_case
@@ -311,18 +312,25 @@ def content_problems(value):
     parser = ContentVocabulary()
     parser.feed(value); parser.close()
     return parser.problems, parser.seen
+def entry_content(entry):
+    if not isinstance(entry, dict): return
+    for field in ('label', 'leftLabel', 'rightLabel', 'content'):
+        if isinstance(entry.get(field), str): yield entry[field]
+    if isinstance(entry.get('otherSpecify'), dict) and isinstance(entry['otherSpecify'].get('prompt'), str):
+        yield entry['otherSpecify']['prompt']
+    for child in entry.get('choices', []): yield from entry_content(child)
+
 def content_fields(node):
     if isinstance(node, dict):
         if node.get('kind') in resource_kinds:
-            yield from (node[field] for field in ('content', 'prompt', 'instructions', 'leftLabel', 'rightLabel') if isinstance(node.get(field), str))
+            yield from (node[field] for field in ('content', 'prompt', 'instructions', 'mostLabel', 'leastLabel') if isinstance(node.get(field), str))
             if node['kind'] == 'terminate' and isinstance(node.get('message'), str): yield node['message']
             if isinstance(node.get('noAnswer'), dict) and isinstance(node['noAnswer'].get('label'), str): yield node['noAnswer']['label']
-            for group in ('choices', 'rows', 'cols', 'items'):
-                entries = node.get(group)
-                for entry in entries if isinstance(entries, list) else ():
-                    if not isinstance(entry, dict): continue
-                    if isinstance(entry.get('label'), str): yield entry['label']
-                    if isinstance(entry.get('otherSpecify'), dict) and isinstance(entry['otherSpecify'].get('prompt'), str): yield entry['otherSpecify']['prompt']
+            for group in ('choices', 'rows', 'columns', 'items', 'markers', 'optOut', 'segments'):
+                entries = node.get(group, [])
+                if not isinstance(entries, list): continue
+                for entry in entries:
+                    yield from entry_content(entry)
         for value in node.values(): yield from content_fields(value)
     elif isinstance(node, list):
         for value in node: yield from content_fields(value)
@@ -387,14 +395,30 @@ def strings_of(node):
         for value in node.values(): yield from strings_of(value)
     elif isinstance(node, list):
         for value in node: yield from strings_of(value)
+def leaves(entries):
+    for entry in entries:
+        if 'choices' in entry: yield from entry['choices']
+        else: yield entry
+
+def axis_keys(entries):
+    return {entry.get('answerKey', entry['value']) for entry in leaves(entries)}
+
 positives = [c['value'] for c in cases if c['valid']] + [read(ROOT / 'conformance' / f) for f, _ in examples] + forward + transcripts
 seen_kinds = set()
 for resource in (r for node in positives for r in resources_of(node)):
     seen_kinds.add(resource['kind'])
+    if resource['kind'] == 'textGrid':
+        for axis in ('rows', 'columns'):
+            entries = resource.get(axis, [])
+            keys = axis_keys(entries)
+            assert all(isinstance(k, str) for k in keys)
+            assert len(keys) == len(list(leaves(entries))), (resource['name'], axis)
     if resource['kind'] == 'time' and 'noAnswer' in resource:
         assert not re.fullmatch(TIME_LIKE, resource['noAnswer']['code']), (resource['name'], 'noAnswer code has the form of a time')
     if resource['kind'] == 'custom':
         Draft202012Validator.check_schema(outputs_schema(resource['outputs']))
+        if 'initial' in resource:
+            Draft202012Validator(outputs_schema(resource['outputs'])).validate(resource['initial'])
         for name, schema in resource['outputs'].items():
             check_output_schema(schema, (resource['name'], name))
         # A URL in a prop is held to the scheme rule for content URLs, so every prop
@@ -410,13 +434,11 @@ def time_codes(resource, answer):
     if has_no_answer(resource, answer): return set()
     if re.fullmatch(TIME_FORM, answer) and answer.count(':') + 1 == PRECISION_PARTS[resource['precision']]: return set()
     return {'invalid_format'}
-def key(value):
-    return value if isinstance(value, str) else json.dumps(value)
 def text_grid_codes(resource, answer):
     if has_no_answer(resource, answer): return set()
     if not isinstance(answer, dict): return {'invalid_type'}
-    rows = {key(row['value']) for row in resource['rows']}
-    cols = {key(col['value']) for col in resource['cols']} if 'cols' in resource else None
+    rows = axis_keys(resource['rows'])
+    cols = axis_keys(resource['columns']) if 'columns' in resource else None
     codes = set()
     for row, cells in answer.items():
         if row not in rows: codes.add('invalid_choice')
@@ -471,7 +493,7 @@ for transcript_id, (fixture, rule) in NEW_KIND_TRANSCRIPTS.items():
 assert codes_seen == {'time': {'invalid_type', 'invalid_format', 'out_of_range'}, 'textGrid': {'invalid_type', 'invalid_choice', 'required'},
                       'custom': {'invalid_type', 'out_of_range', 'too_many', 'invalid_choice', 'required', 'constraint_failed'}}, codes_seen
 for required_case in ['time-missing-precision', 'scalar-type-time', 'time-no-answer-code-is-a-time', 'time-no-answer-code-is-an-hour',
-                      'time-no-answer-code-has-time-form', 'text-grid-empty-cols', 'other-specify-on-textGrid-row', 'custom-missing-component',
+                      'time-no-answer-code-has-time-form', 'text-grid-empty-columns', 'other-specify-on-textGrid-row', 'custom-missing-component',
                       'custom-component-white-space', 'custom-empty-outputs', 'custom-output-outside-subset', 'output-schema-pattern',
                       'output-schema-minimum-on-string', 'time-answer-zone', 'time-answer-24', 'text-grid-answer-mixed-forms', 'custom-answer-empty']:
     assert any(c['id'] == required_case and not c['valid'] for c in cases), required_case
@@ -486,7 +508,7 @@ for required_case in ['custom-client-missing-component', 'custom-client-outputs-
 # offered and whose rows and cells all take the right form.
 def text_grid_cells(resource, answer):
     for row in answer.values():
-        if 'cols' not in resource: yield row
+        if 'columns' not in resource: yield row
         elif isinstance(row, dict): yield from row.values()
         elif row is not None: yield row
 def text_grid_cells_blank(resource, answer):
@@ -589,6 +611,93 @@ assert json_equal(declared, {name: recognised_only(schema) for name, schema in r
 for transcript_id in ['time-null', 'text-grid-null', 'custom-null']:
     assert list(by_id[transcript_id]['request']['body']['answers'].values()) == [None], transcript_id
     assert by_id[transcript_id]['expected']['body']['validation'][0]['code'] == 'invalid_type', transcript_id
+
+# Both representations of a blank optional checkbox have the same outcome.
+assert by_id['checkbox-empty']['expected'] == by_id['checkbox-omitted']['expected']
+
+# Check the proposed answers against their actual screen, including the retry and
+# resume that must preserve a pending confirmation and the revalidation after edits.
+pending = read(ROOT / 'conformance/session-confirmation.json')
+review = by_id['confirm-custom']
+for case_id in ('confirm-custom', 'confirm-replay', 'confirm-resume'):
+    assert by_id[case_id]['expected']['body'] == pending
+assert review['request'] == by_id['confirm-replay']['request']
+packet = pending['render_packet']
+component, = packet['resources']
+assert component['initial'] == review['request']['body']['answers'][component['name']]
+assert packet['screen_token'] != review['request']['body']['screen_token']
+for case_id in ('confirm-unchanged', 'confirm-edited', 'confirm-invalid', 'confirm-missing'):
+    case = by_id[case_id]
+    body = case['request']['body']
+    assert body['screen_token'] == packet['screen_token']
+    assert body.get('idempotency_key') != review['request']['body']['idempotency_key']
+    errors = custom_codes(component, body['answers'][component['name']])
+    expected = case['expected']
+    if 'confirm' not in body:
+        assert expected['status'] == 400
+    elif errors:
+        assert expected['status'] == 422 and expected['body']['validation'][0]['code'] in errors
+    else:
+        assert expected['status'] == 200
+
+# Membership is typed. In particular False is not the number zero.
+grid = by_case_id['numeric-grid']['value']
+for case_id in ('opt-out-valid', 'opt-out-conflict', 'opt-out-wrong-type'):
+    case = by_id[case_id]
+    body = case['request']['body']
+    selected = body['optOut'][grid['name']]
+    offered = any(json_equal(selected, option['value']) for option in grid['optOut'])
+    conflict = grid['name'] in body['answers']
+    code = 'invalid_type' if conflict else None if offered else 'invalid_choice'
+    assert case['expected']['status'] == (422 if code else 200)
+    if code: assert case['expected']['body']['validation'][0]['code'] == code
+
+restored, = by_id['back-restores-grid']['expected']['body']['render_packet']['resources']
+assert json_equal(restored, dict(grid, initialOptOut=by_id['opt-out-valid']['request']['body']['optOut'][grid['name']]))
+for case_id in ('grid-flat', 'grid-sum'):
+    case = by_id[case_id]
+    cells = case['request']['body']['answers'][grid['name']]
+    assert cells.keys() == axis_keys(grid['rows'])
+    correct = sum(cells.values()) == grid['matrixAnswer']['columnSum']['target']
+    assert case['expected']['status'] == (200 if correct else 422)
+
+rank = by_case_id['rank-write-in']['value']
+for case_id in ('rank-write-in-valid', 'rank-missing-write-in'):
+    case = by_id[case_id]
+    picks = case['request']['body']['answers'][rank['name']]
+    values = [pick['value'] if isinstance(pick, dict) else pick for pick in picks]
+    assert rank['min'] <= len(picks) <= rank['max']
+    missing = False
+    for value, pick in zip(values, picks):
+        choice, = [c for c in leaves(rank['choices']) if json_equal(c['value'], value)]
+        if choice.get('otherSpecify', {}).get('required'):
+            missing |= not isinstance(pick, dict) or not pick.get('otherText', '').strip()
+    assert case['expected']['status'] == (422 if missing else 200)
+    if missing: assert case['expected']['body']['validation'][0]['code'] == 'required'
+
+passage = by_case_id['highlight']['value']
+units = [segment['key'] for segment in passage['segments'] if 'key' in segment]
+assert len(units) == len(set(units)) >= 2
+for case_id in ('highlight-valid', 'highlight-bad-marker', 'highlight-bad-unit'):
+    case = by_id[case_id]
+    answer = case['request']['body']['answers'][passage['name']]
+    offered = all(unit in units and any(json_equal(value, marker['value']) for marker in passage['markers'])
+                  for unit, value in answer.items())
+    assert case['expected']['status'] == (200 if offered else 422)
+    if not offered: assert case['expected']['body']['validation'][0]['code'] == 'invalid_choice'
+
+upload = API['paths']['/v1/sessions/recordings']['post']
+form = upload['requestBody']['content']['multipart/form-data']['schema']
+assert upload['security'] == [{'SessionBearer': []}]
+assert set(upload['responses']) == {'200', '400', '401', '409', '410', '422'}
+for response in upload['responses'].values():
+    assert response['headers']['Cache-Control']['schema']['const'] == 'no-store'
+assert upload['responses']['200']['content']['application/json']['schema']['$ref'].endswith('/RecordingResult')
+clip = by_case_id['recording-audio']['value']
+parts = {'field': clip['name'], 'screen_token': 'example-screen', 'file': 'synthetic binary part'}
+Draft202012Validator(form).validate(parts)
+assert not Draft202012Validator(form).is_valid({**parts, 'seconds': 10})
+assert by_id['recording-advance']['request']['body']['answers'][clip['name']] == by_case_id['recording-uploaded']['value']['id']
 
 # Policy test vectors check trust decisions on synthetic URLs, never make requests.
 def discovery_policy(case):
