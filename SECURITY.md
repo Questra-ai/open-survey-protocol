@@ -25,7 +25,10 @@ repository: **Security → Report a vulnerability** at
 <https://github.com/Questra-ai/open-survey-protocol/security/advisories/new>.
 Do not open a public issue for it, and do not include credentials or respondent data.
 
-Include the affected section, schema or fixture, the commit, and the impact you expect.
+If the form is unavailable, ask for a private contact channel in a repository
+issue. Leave out all details of the vulnerability until you have a private channel.
+
+In the private report, include the affected section, schema or fixture, the commit, and the impact you expect.
 
 ## What to expect
 

@@ -26,7 +26,9 @@ try {
     execFileSync("npm", ["pack", "--json", "--pack-destination", packDir], { cwd: ROOT, encoding: "utf8" }),
   );
   const files = packed.files.map((file) => file.path).sort();
+  const community = ["CODE_OF_CONDUCT.md", "CONTRIBUTING.md", "GOVERNANCE.md", "SECURITY.md"];
   const required = [
+    ...community,
     "LICENSE",
     "NOTICE",
     "README.md",
@@ -43,7 +45,7 @@ try {
   ];
   for (const file of required) if (!files.includes(file)) fail(`tarball lacks ${file}`);
   const allowed = /^(LICENSE|NOTICE|README\.md|package\.json|spec\/[^/]+\.(md|json)|conformance\/([^/]+\.json|README\.md))$/;
-  for (const file of files) if (!allowed.test(file)) fail(`tarball holds an unexpected file: ${file}`);
+  for (const file of files) if (!community.includes(file) && !allowed.test(file)) fail(`tarball holds an unexpected file: ${file}`);
 
   const consumer = path.join(work, "consumer");
   mkdirSync(consumer);
@@ -54,7 +56,19 @@ try {
     { cwd: consumer, stdio: "pipe" },
   );
 
+  // Check the installed copy. A link can work in the checkout while its
+  // target was omitted by npm's files list. The document checker covers anchors.
   const name = manifest.name;
+  const installed = path.join(consumer, "node_modules", name);
+  for (const file of files.filter((entry) => entry.endsWith(".md"))) {
+    const markdown = readFileSync(path.join(installed, file), "utf8");
+    for (const [, link] of markdown.matchAll(/\]\(([^)]+)\)/g)) {
+      if (/^(?:[a-z][a-z\d+.-]*:|#)/i.test(link)) continue;
+      const target = path.posix.join(path.posix.dirname(file), link.split("#")[0]);
+      if (!files.includes(target)) fail(`${file} links to ${link}, missing from the package`);
+    }
+  }
+
   const json = [
     "schemas.json",
     "openapi.json",

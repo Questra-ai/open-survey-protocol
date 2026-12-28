@@ -17,5 +17,4 @@ A stable release requires an explicit scope and version decision, resolved block
 [open questions](spec/issues.md) and validation evidence. The project is licensed
 under Apache-2.0 and contributions are accepted under the same license. The steward
 must separately authorize any release. A release is the steward pushing a version tag,
-which the release workflow publishes to npm ([RELEASING.md](RELEASING.md)); nothing
-else publishes.
+which the release workflow publishes to npm ([release guide](https://github.com/Questra-ai/open-survey-protocol/blob/main/RELEASING.md)).

@@ -1,23 +1,20 @@
 # Releasing
 
-`@questra-ai/open-survey-protocol` is released by pushing a tag. That is the whole ritual:
+Pushing a version tag triggers **public npm publication** of
+`@questra-ai/open-survey-protocol` and creates a GitHub Release. This happens
+even if the repository is private. Run the [rehearsal](#before-tagging)
+before pushing a tag. Normal CI and manual rehearsals never publish.
 
-```sh
-git tag v0.1.0 <tested-commit>
-git push origin v0.1.0
-```
+## Opening the repository
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) does the rest: it
-validates the tag, checks that the commit is on `main`, runs the same checks as CI on
-exactly that commit, packs it, publishes the tarball to npm, confirms that the version
-is on the registry and creates a GitHub Release whose notes list what changed since the
-previous tag. It commits nothing and pushes nothing.
-
-CI (`validate.yml`) never publishes. Only a tag does, and only a maintainer pushes tags.
-
-The package is data only: the specification, `spec/schemas.json`, `spec/openapi.json`
-and the conformance fixtures. It has no dependencies, no build step and no scripts
-that run on install.
+- Review the files and history on every branch intended for publication,
+  including contributor addresses, old source references, and Actions logs
+  and artifacts. Confirm these can be shared and scan the history for secrets.
+- Check the license, notices and links as a visitor. Keep the client discovery
+  overview self-contained until the companion specification is public.
+- After the visibility change is approved and made, enable private vulnerability
+  reporting under **Settings → Advanced Security**. Verify the reporting link in
+  [SECURITY.md](SECURITY.md) before announcing the repository.
 
 ## Tags and versions
 
@@ -51,48 +48,32 @@ A consumer that pins this repository by git commit sees the version
 `0.0.0-development` in its lockfile; the commit is what identifies its copy. Versions
 exist on npm and as tags.
 
-## One-time setup, per package
+## First release
 
-The workflow publishes by **npm trusted publishing**: GitHub Actions proves to npm,
-with a short-lived OIDC token, that the publish comes from this repository's
-`release.yml`. There is no long-lived secret. It needs npm 11.5.1 or later, which the
-workflow installs itself, and it works from a private repository. A trusted publisher
-is configured on the settings page of a package, so the package has to exist first.
+1. Confirm the publishing account can create public packages in the
+   `@questra-ai` npm scope. For the initial publish, create a short-lived
+   granular access token with read and write access to that scope and
+   permission to bypass 2FA for automated publishing.
+2. Add it as the Actions secret `NPM_TOKEN` in the repository settings.
+   Run the [rehearsal](#before-tagging) on the intended commit and check
+   the authentication result. Only push the tag once the release is approved.
+3. After verifying the first publication, delete the Actions secret and
+   revoke the token. The workflow prefers the token whenever it is present.
 
-### First release
+### Subsequent releases
 
-1. The npm organisation `questra-ai` exists and your npm account can publish in it
-   (<https://www.npmjs.com/org/create>). A scoped package cannot be published until
-   its scope exists.
-2. Publish the first version in one of two ways.
-   - **With a token, through the workflow (recommended: same pipeline as every later
-     release).** On npmjs.com create a granular access token with read and write
-     access to the `@questra-ai` scope, bypassing two-factor authentication, expiring
-     in a few days. Add it to this repository as the Actions secret `NPM_TOKEN`
-     (Settings → Secrets and variables → Actions). Push the tag.
-   - **By hand.** In a clean checkout of the commit:
-     `node scripts/set-version.mjs 0.1.0`, run the checks below, `npm login`,
-     `npm publish --access public`, `git checkout -- .`, then push the tag `v0.1.0`
-     for the record. The workflow will stop at "already published", which is correct;
-     create the GitHub Release by hand (`gh release create v0.1.0 --generate-notes`).
-3. Configure the trusted publisher: npmjs.com → Packages → `@questra-ai/open-survey-protocol` → Settings →
-   Trusted publishing → GitHub Actions, with exactly these values (they are
-   case-sensitive):
+In the package settings on npm, configure a [trusted publisher](https://docs.npmjs.com/trusted-publishers/)
+for GitHub Actions. The workflow uses OIDC when the package exists and
+`NPM_TOKEN` is absent. Configure this close to the next planned release.
+A new publisher expires unless it completes a successful publish within two days.
 
-   | Field | Value |
-   | --- | --- |
-   | Organization or user | `Questra-ai` |
-   | Repository | `open-survey-protocol` |
-   | Workflow filename | `release.yml` |
-   | Environment name | leave empty |
-
-   npm does not check the configuration when you save it, and a new configuration
-   must be used by a successful publish within 2 days or it expires. Configure it
-   when the next release is near, or release a patch to prove it.
-4. Delete the `NPM_TOKEN` secret and revoke the token. With no secret the workflow
-   uses trusted publishing; while the secret exists it takes precedence.
-5. Optional, once trusted publishing has worked: on the package's Settings →
-   Publishing access choose "Require two-factor authentication and disallow tokens".
+| Field | Value |
+| --- | --- |
+| Organization or user | `Questra-ai` |
+| Repository | `open-survey-protocol` |
+| Workflow filename | `release.yml` |
+| Environment name | leave empty |
+| Allowed actions | enable direct `npm publish` |
 
 ### Provenance
 
@@ -136,8 +117,14 @@ publishing, run it by hand: Actions → Release → Run workflow, or
 gh workflow run release.yml --ref main -f version=v0.1.0 -f dry_run=true
 ```
 
-That does everything except the publish and the GitHub Release (`npm publish --dry-run`),
-and says how a real release would authenticate. The same checks locally:
+The [release workflow](.github/workflows/release.yml) validates the tag and
+commit, tests the versioned package, checks the tarball and runs
+`npm publish --dry-run`. A missing first-publish token fails the rehearsal after
+the package checks. For token authentication, `npm whoami` checks that npm
+recognizes the token. Neither a token identity check nor a dry run proves write
+access. A rehearsal using OIDC cannot verify the trusted publisher configuration.
+
+To check the development snapshot locally without npm credentials, run
 
 ```sh
 python3 -m venv .venv
@@ -145,7 +132,17 @@ python3 -m venv .venv
 .venv/bin/python conformance/validate.py
 node --test "test/*.test.mjs"
 node scripts/check-package.mjs     # packs, installs in a throwaway consumer, imports every subpath
-npm pack --dry-run                 # LICENSE, NOTICE, README.md, package.json, spec/, conformance/*.json, conformance/README.md
+npm pack --dry-run                 # review the full file list
+```
+
+## Publishing an approved release
+
+Confirm the intended commit on `main` passed CI and the release rehearsal.
+For the first snapshot, substitute its SHA for `<tested-commit>` below.
+
+```sh
+git tag v0.1.0 <tested-commit>
+git push origin v0.1.0
 ```
 
 ## Afterwards
@@ -179,10 +176,9 @@ The GitHub Release is at `https://github.com/Questra-ai/open-survey-protocol/rel
   `npm deprecate @questra-ai/open-survey-protocol@0.1.0 "use 0.1.1"`. The workflow refuses a tag whose version
   is already on npm.
 
-## Once, when the repository becomes public
+## Migrating old Git dependencies
 
-Enable **private vulnerability reporting** (Settings → Advanced Security):
-`SECURITY.md` sends reporters there. Consumers that pinned this repository as a git
+Consumers that pinned this repository as a git
 dependency under its old unscoped name `open-survey-protocol` change the dependency
 name and their import specifiers to `@questra-ai/open-survey-protocol`; the `spec/…`
 and `conformance/…` subpaths are unchanged.

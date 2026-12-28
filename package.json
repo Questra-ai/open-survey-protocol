@@ -21,7 +21,11 @@
     "spec",
     "conformance/*.json",
     "conformance/README.md",
-    "NOTICE"
+    "NOTICE",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "GOVERNANCE.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "check:package": "node scripts/check-package.mjs"

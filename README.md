@@ -1,12 +1,106 @@
 # Open Survey Protocol (OSP)
 
-**Open source · Apache-2.0 · protocol version 0 · editor's draft · not a stable standard**
+**Apache-2.0 · protocol version 0 · editor’s draft**
 
-OSP is a language-independent HTTP session contract between a survey engine and a
-respondent front end. The server owns survey execution: session state, answer
-validation, routing and termination. It sends the client only the current screen's
-resources, as a render packet, and the client renders them and sends answers back.
-OSP does not require a particular authoring language, engine, database or UI.
+Open Survey Protocol (OSP) defines the HTTP messages a survey engine and a
+respondent interface exchange. The engine decides what to show and checks the
+answers. The client draws one screen at a time from a **render packet**. You can
+implement either side in any language.
+
+## One answer, one new screen
+
+In Episode 2 of *Foundations of Survey Ops*, choosing “Every week” changes the
+next question. Here is the exchange with synthetic tokens. All bodies are
+JSON. Session responses use `Cache-Control: no-store`.
+
+**Start a test session.** Send `POST /v1/sessions/init` without a bearer.
+
+```json
+{"survey":"connected","mode":"test","link":"example-link"}
+```
+
+The server returns HTTP 200 with the first question.
+
+```json
+{
+  "session_token": "example-session",
+  "mode": "test",
+  "debug": false,
+  "render_packet": {
+    "screen_token": "example-first",
+    "screen_index": 0,
+    "page_id": "frequency",
+    "resources": [{
+      "kind": "oneOf",
+      "name": "Q1",
+      "prompt": "How often do you take part in local activities?",
+      "choices": [
+        {"value":"weekly","label":"Every week"},
+        {"value":"monthly","label":"Every month"},
+        {"value":"rarely","label":"Rarely"}
+      ]
+    }],
+    "actions": {"advance":true,"advance_label":"Next","back":false}
+  }
+}
+```
+
+**Submit the choice.** Send `POST /v1/sessions/advance` with
+`Authorization: Bearer example-session`. The screen token identifies the
+screen being answered. The answer is the selected code, `weekly`.
+
+```json
+{
+  "screen_token": "example-first",
+  "answers": {"Q1":"weekly"},
+  "idempotency_key": "example-action-1"
+}
+```
+
+The next HTTP 200 response already contains “Every week” and the choices in
+display order. The first three choices can change order between sessions.
+The client never receives the expression that built the prompt.
+
+```json
+{
+  "session_token": "example-session",
+  "mode": "test",
+  "debug": false,
+  "render_packet": {
+    "screen_token": "example-second",
+    "screen_index": 1,
+    "page_id": "activities",
+    "resources": [{
+      "kind": "manyOf",
+      "name": "Q2",
+      "prompt": "You answered Every week. Which activities have you tried?",
+      "min": 1,
+      "max": 3,
+      "choices": [
+        {"value":"reading","label":"Reading"},
+        {"value":"cycling","label":"Cycling"},
+        {"value":"walking","label":"Walking"},
+        {"value":"none","label":"None of these","exclusive":true}
+      ]
+    }],
+    "actions": {"advance":true,"advance_label":"Next","back":true,"back_label":"Back"}
+  }
+}
+```
+
+**Try the next answer.** Use the latest bearer and `example-second`. In this
+survey, these are the possible results for the `answers` field.
+
+| Answers | Result |
+| --- | --- |
+| `{"Q2":["walking","none"]}` | HTTP 422 with `validation_failed` and a `constraint_failed` entry for Q2. Correct the answer using the same screen token and a fresh action key. |
+| `{"Q2":["walking","reading"]}` | A `present` resource thanks the respondent. Advance with its new token and `answers: {}` to reach `complete`. |
+| `{"Q2":["none"]}` | An immediate `terminate` resource with status `screened_out`. Both navigation actions are disabled. |
+
+See [session initialization](spec/osp.md#session-initialization) and
+[navigation](spec/osp.md#tokens-packets-and-navigation) for resume, Back and retries.
+
+## Explore the protocol
 
 Start with the [resource and answer catalog](spec/osp.md#typed-resources-and-answers).
 A [pending confirmation](conformance/session-confirmation.json) shows how a
@@ -62,32 +156,39 @@ stable release, adoption or IANA registration is claimed, and the
 
 ## Using the schemas
 
-The JSON artifacts are published to npm as `@questra-ai/open-survey-protocol`. The
-package holds data only: no code and no dependencies.
+The package contains the specification, schemas and examples. It has no
+runtime dependencies. To try an unreleased checkout, run `npm pack` in the
+repository and install the resulting tarball in a separate project. Once
+v0.1.0 is published, you can install that snapshot directly.
 
 ```sh
-npm install --save-dev @questra-ai/open-survey-protocol
+npm install --save-dev --save-exact @questra-ai/open-survey-protocol@0.1.0
 ```
 
+### ES modules (Node.js 22.12 or later)
+
 ```js
-// ES modules (Node.js 22 or later, or a bundler)
 import schemas from "@questra-ai/open-survey-protocol/schemas.json" with { type: "json" };
 import openapi from "@questra-ai/open-survey-protocol/openapi.json" with { type: "json" };
+```
 
-// CommonJS
+### CommonJS
+
+```js
 const schemas = require("@questra-ai/open-survey-protocol/schemas.json");
 const openapi = require("@questra-ai/open-survey-protocol/openapi.json");
 ```
 
-Every file under `spec/` and `conformance/` is also importable by its path, for
-example `@questra-ai/open-survey-protocol/spec/schemas.json` and
-`@questra-ai/open-survey-protocol/conformance/schema-cases.json`. The package
-version is the version of these artifacts, not the protocol version; state the
-commit or package version you built against, as the specification asks.
+The package also includes the `spec/` documents, JSON fixtures and the
+[conformance guide](conformance/README.md). For example, import
+`@questra-ai/open-survey-protocol/conformance/schema-cases.json` for positive
+and negative cases. State the package version or commit you used. The
+[protocol version](spec/osp.md#versioning) stays at `0` for this snapshot.
 
 ## Validating
 
-The document checks need Python 3.13; see [conformance/README.md](conformance/README.md).
+Run these checks from a repository checkout with Python 3.13, Node.js 22.12+ and npm.
+The validation scripts are kept in the repository.
 
 ```sh
 python3 -m venv .venv
@@ -98,10 +199,9 @@ node scripts/check-package.mjs   # packs the npm package and imports it from a t
 
 ## Related specifications
 
-- [Open Survey Client Discovery](https://github.com/Questra-ai/open-survey-client-discovery)
-  defines how a front end declares the protocol versions, parameters and annotations
-  it supports. It is the only discovery in scope for v1; server discovery is deferred
-  and kept as an informative appendix.
+- [Client discovery](spec/osp.md#client-discovery) lets a front end declare
+  its supported protocol versions and capabilities. The companion specification
+  is maintained separately. Server discovery is deferred past v1.
 - [Open Survey Language](https://github.com/Questra-ai/open-survey-language) is an
   optional survey authoring language and tooling ecosystem. OSP conformance requires
   neither the language nor its tools.

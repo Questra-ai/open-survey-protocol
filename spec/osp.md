@@ -96,11 +96,19 @@ establish support for disabled inputs, opt-outs and confirmation. A major
 version alone does not establish this in the draft. If support is unknown,
 do not start a session that needs it. An annotation cannot supply that guarantee.
 
-Two kinds of discovery exist. Only client discovery is in scope for v1:
+### Client discovery
+
+Open Survey Client Discovery is a separate specification. A front end can
+describe its protocol versions, launch parameters, resource types, features,
+annotations and [custom components](#custom-resources). An engine can also
+use a known client profile to establish compatibility. A client declaration
+describes what the interface supports and contains no session answers.
+
+Only client discovery is in scope for v1.
 
 | Discovery | Declared by | Status for v1 |
 | --- | --- | --- |
-| Client discovery | A front end, at `/.well-known/open-survey-client` on its own origin | In scope. Specified by the companion [Open Survey Client Discovery](https://github.com/Questra-ai/open-survey-client-discovery) specification, not by this document. |
+| Client discovery | A front end, at `/.well-known/open-survey-client` on its own origin | In scope. Defined by Open Survey Client Discovery. |
 | Server discovery | A session service, at `/.well-known/osp-configuration` | Deferred past v1. The earlier additive proposal is kept as informative [Appendix A](#appendix-a-server-discovery-deferred-past-v1); D06 is deferred with it. |
 
 A v1 server need not serve, and a v1 client MUST NOT require, a server discovery
@@ -1284,9 +1292,7 @@ This appendix is informative. Server discovery is **deferred past v1**: nothing 
 is required of a v1 server or client, and decision D06 is deferred with it. The text
 and its [fixtures](../conformance/README.md) are kept, and still validated, so the
 proposal can be resumed without loss. Its MUST/MUST NOT statements describe what the
-proposal would require if adopted; they bind no v1 implementation. Client discovery
-is a different mechanism with its own
-[specification](https://github.com/Questra-ai/open-survey-client-discovery).
+proposal would require if adopted; they bind no v1 implementation. [Client discovery](#client-discovery) has its own specification.
 
 `GET /.well-known/osp-configuration` returns HTTP 200 JSON conforming to
 `Discovery`. It advertises canonical `server_identity` and a `versions` array.
