@@ -188,6 +188,27 @@ for case in cases:
         check_body(case['value'], case['id'])
 for filename, name in examples:
     if name != 'Discovery': check_body(read(ROOT / 'conformance' / filename), filename)
+# Validate the actual walkthrough a reader copies. Independently valid JSON
+# bodies can still refer to the wrong screen, field or choice.
+readme = (ROOT / 'README.md').read_text()
+walkthrough = readme.split('## One answer, one new screen\n', 1)[1].split('\n## ', 1)[0]
+exchange = [json.loads(body) for body in re.findall(r'^```json\n(.*?)\n```$', walkthrough, re.M | re.S)]
+for name, body in zip(('CreateRequest', 'SessionResult', 'AdvanceRequest', 'SessionResult'), exchange, strict=True):
+    Draft202012Validator({**SCHEMA, '$ref': '#/$defs/' + name}, format_checker=FormatChecker()).validate(body)
+    if name == 'SessionResult':
+        check_body(body, 'README.md')
+create, first, advance, second = exchange
+initial, following = first['render_packet'], second['render_packet']
+assert create['mode'] == first['mode'] == second['mode']
+assert initial['actions']['advance'] and initial['screen_token'] == advance['screen_token']
+assert following['screen_token'] != initial['screen_token']
+assert following['screen_index'] == initial['screen_index'] + 1
+question, = initial['resources']
+followup, = following['resources']
+assert set(advance['answers']) == {question['name']}
+selected, = [c for c in question['choices'] if c['value'] == advance['answers'][question['name']]]
+assert selected['label'] in followup['prompt'], 'README.md: the selected label should appear in the next prompt'
+
 # Error code registry: prose table and schema agree, and each transcript uses a code under its status.
 registry = {code: int(status) for code, status in re.findall(r'^\| `([a-z_]+)` \| (\d{3}) \|', spec_text, re.M)}
 assert set(registry) == set(SCHEMA['$defs']['ErrorCode']['anyOf'][0]['enum']), registry
@@ -335,9 +356,10 @@ def content_fields(node):
     elif isinstance(node, list):
         for value in node: yield from content_fields(value)
 content_checked = 0
-for path in sorted((ROOT / 'conformance').glob('*.json')):
-    for value in content_fields(read(path)):
-        assert not content_problems(value)[0], (path.name, value, content_problems(value)[0])
+documents = [(path.name, read(path)) for path in sorted((ROOT / 'conformance').glob('*.json'))]
+for filename, document in [*documents, ('README.md', exchange)]:
+    for value in content_fields(document):
+        assert not content_problems(value)[0], (filename, value, content_problems(value)[0])
         content_checked += 1
 markup_case = next(c for c in cases if c['id'] == 'resource-present-content-markup')
 assert markup_case['valid'] and set(ELEMENT_ATTRIBUTES) - content_problems(markup_case['value']['content'])[1] <= {'h1', 'h3', 'h4', 'h5', 'h6'}, 'markup fixture must exercise the vocabulary'
@@ -735,5 +757,5 @@ for path in ROOT.rglob('*.md'):
             anchors = [re.sub(r'[^\w\- ]', '', h.lower()).replace(' ', '-') for h in headings]
             assert fragment in anchors, (path, link)
         links += 1
-print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {len(NEW_KIND_TRANSCRIPTS)} time, text grid and custom answers checked against their resources; {content_checked} content fields within the markup vocabulary; {links} local links.')
+print(f'PASS: OpenAPI 3.1, schema metaschema and all local refs; {len(cases)} schema fixtures; {len(forward)} forward-compatibility fixtures; {len(examples)} standalone examples; {len(exchange)} README messages; {len(policies)} discovery policy fixtures; HTTP contract and {len(transcripts)} transcript-document checks; {len(NEW_KIND_TRANSCRIPTS)} time, text grid and custom answers checked against their resources; {content_checked} content fields within the markup vocabulary; {links} local links.')
 print('Stateful transcript cases are declarative review evidence, not executed runtime conformance.')

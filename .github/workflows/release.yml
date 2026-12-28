@@ -16,7 +16,7 @@ on:
       version:
         description: "Tag to rehearse, e.g. v1.2.3 or v1.2.3-rc.1. Nothing is published and no tag is needed."
         required: true
-        default: v0.0.0
+        default: v0.1.0
       dry_run:
         description: "Rehearsal. Must stay on: a real release is made by pushing a tag."
         type: boolean
@@ -78,24 +78,32 @@ jobs:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           look() { npm view "$1" version --json 2> "$RUNNER_TEMP/view.err"; }
-          if look "${PACKAGE}@${VERSION}" > "$RUNNER_TEMP/view.out" && [ -s "$RUNNER_TEMP/view.out" ]; then
-            echo "::error title=Already published::${PACKAGE}@${VERSION} is already on npm. A published version is never overwritten: release the fix as the next version, with a new tag."
-            exit 1
-          elif ! grep -q "E404" "$RUNNER_TEMP/view.err" && [ -s "$RUNNER_TEMP/view.err" ]; then
+          if look "${PACKAGE}@${VERSION}" > "$RUNNER_TEMP/view.out"; then
+            if [ -s "$RUNNER_TEMP/view.out" ]; then
+              echo "::error title=Already published::${PACKAGE}@${VERSION} is already on npm. Release a new version."
+              exit 1
+            fi
+          elif ! grep -q "E404" "$RUNNER_TEMP/view.err"; then
             cat "$RUNNER_TEMP/view.err"
-            echo "::error title=npm registry::Could not ask the registry whether ${PACKAGE}@${VERSION} exists."
             exit 1
           fi
-          if look "${PACKAGE}" > /dev/null; then exists=true; else exists=false; fi
+          if look "${PACKAGE}" > /dev/null; then
+            exists=true
+          elif grep -q "E404" "$RUNNER_TEMP/view.err"; then
+            exists=false
+          else
+            cat "$RUNNER_TEMP/view.err"
+            exit 1
+          fi
           if [ -n "$NPM_TOKEN" ]; then
             method=token
             echo "The publish will use the NPM_TOKEN repository secret."
           elif [ "$exists" = "true" ]; then
             method=oidc
-            echo "The publish will use npm trusted publishing (OIDC): no token. It needs a trusted publisher on npmjs.com for ${PACKAGE}: organization ${GITHUB_REPOSITORY_OWNER}, repository ${GITHUB_REPOSITORY#*/}, workflow filename release.yml, no environment."
+            echo "The publish will use npm trusted publishing (OIDC): no token. It needs a trusted publisher on npmjs.com for ${PACKAGE}: organization ${GITHUB_REPOSITORY_OWNER}, repository ${GITHUB_REPOSITORY#*/}, workflow filename release.yml, no environment, allow direct npm publish."
           else
             method=none
-            message="${PACKAGE} is not on npm yet and there is no NPM_TOKEN secret. A trusted publisher is configured on a package's settings page, so the first version cannot be published by trusted publishing. For the first release only: either add a repository secret NPM_TOKEN (a granular npm access token with read and write access to the @questra-ai scope, bypassing two-factor authentication) and push the tag again, or publish the first version by hand (RELEASING.md, First release). Then configure the trusted publisher and delete the token."
+            message="Set a short-lived NPM_TOKEN for the first publish of ${PACKAGE} and rerun the job. See RELEASING.md."
             if [ "$DRY_RUN" = "true" ]; then
               echo "::warning title=A real release would stop here::${message}"
             else
@@ -104,7 +112,6 @@ jobs:
             fi
           fi
           echo "method=${method}" >> "$GITHUB_OUTPUT"
-          echo "exists=${exists}" >> "$GITHUB_OUTPUT"
       # From here on: what CI runs (.github/workflows/validate.yml), on the released version.
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
@@ -138,22 +145,30 @@ jobs:
           REPOSITORY_IS_PRIVATE: ${{ github.event.repository.private }}
         run: |
           arguments=(publish "$TARBALL" --tag "$DIST_TAG" --access public)
-          if [ "$DRY_RUN" = "true" ]; then
-            echo "Rehearsal: ${PACKAGE}@${VERSION} would be published under the dist-tag ${DIST_TAG}, authenticating by ${METHOD}."
-            npm "${arguments[@]}" --dry-run
-            exit 0
-          fi
           if [ "$METHOD" = "token" ]; then
-            # The token is read from the environment by npm; it is never written out.
+            # npm expands the variable at runtime. Keep its value out of the file and logs.
             echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$RUNNER_TEMP/npmrc"
             export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npmrc"
-            # npm cannot attest provenance for a private source repository. With
-            # trusted publishing it decides that itself; with a token it must be asked.
-            if [ "$REPOSITORY_IS_PRIVATE" = "false" ]; then arguments+=(--provenance); fi
+            if ! npm whoami --registry=https://registry.npmjs.org/ > /dev/null; then
+              echo "::error title=npm authentication failed::Check NPM_TOKEN and registry availability."
+              exit 1
+            fi
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            npm "${arguments[@]}" --dry-run
+            if [ "$METHOD" = "none" ]; then
+              echo "::error title=Missing NPM_TOKEN::Package checks passed. The first publish still needs an npm token."
+              exit 1
+            fi
+            echo "Rehearsed ${PACKAGE}@${VERSION} under ${DIST_TAG} using ${METHOD}. A dry run cannot verify publish permissions."
+            exit 0
+          fi
+          if [ "$METHOD" = "token" ] && [ "$REPOSITORY_IS_PRIVATE" = "false" ]; then
+            arguments+=(--provenance)
           fi
           if ! npm "${arguments[@]}"; then
             if [ "$METHOD" = "oidc" ]; then
-              echo "::error title=npm refused the publish::If the error above is about authentication: on npmjs.com open ${PACKAGE} → Settings → Trusted publishing and add a GitHub Actions publisher with organization ${GITHUB_REPOSITORY_OWNER}, repository ${GITHUB_REPOSITORY#*/}, workflow filename release.yml and no environment (fields are case-sensitive; a new publisher must be used within 2 days). Nothing was published and no GitHub Release was created. After fixing, re-run this job."
+              echo "::error title=npm refused the publish::If the error above is about authentication: on npmjs.com open ${PACKAGE} → Settings → Trusted publishing and add a GitHub Actions publisher with organization ${GITHUB_REPOSITORY_OWNER}, repository ${GITHUB_REPOSITORY#*/}, workflow filename release.yml, no environment and direct npm publish allowed (fields are case-sensitive; a new publisher must be used within 2 days). Nothing was published and no GitHub Release was created. After fixing, re-run this job."
             else
               echo "::error title=npm refused the publish::Nothing was published and no GitHub Release was created. If the NPM_TOKEN secret has expired or lacks write access to ${PACKAGE}, replace it and re-run this job."
             fi

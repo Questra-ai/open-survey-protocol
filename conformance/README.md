@@ -15,6 +15,9 @@ python3 -m venv .venv
 The checker validates OpenAPI 3.1, JSON Schema 2020-12, local references,
 the strict sender and tolerant receiver profiles, examples, HTTP transcripts,
 status and error codes, content markup, discovery policy and Markdown links.
+It also validates the [introductory exchange](../README.md#one-answer-one-new-screen)
+against the request and response schemas and follows the selected code from
+the first screen to its label in the next prompt.
 It checks choice and grid shapes, time precision, blank text cells, component
 props and output contracts, pending custom answers on resume and retry,
 highlight membership, typed opt-outs and the recording upload form. It uses
@@ -44,7 +47,7 @@ on a v1 server or client. Client discovery fixtures live with the Open Survey
 Client Discovery specification, not here.
 
 The npm package `@questra-ai/open-survey-protocol` carries the JSON fixtures in this
-directory and this file; the checker and its requirements stay in the repository.
+directory and this guide. The checker and its requirements stay in the repository.
 
 Stateful scenarios are **not executed** by this document checker. Implementers must
 build independent tests against their own server. D02–D05 block a complete normative
